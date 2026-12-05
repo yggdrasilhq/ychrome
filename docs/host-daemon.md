@@ -62,7 +62,7 @@ ychrome daemon        (one per host per user; auto-spawned; supervised
      ├── pane state (vault/settings drafts)
      ├── journal  ~/.yggterm/ychrome/journal.jsonl
      ├── (future) /engine/*  ← the agent engine mounts HERE, not on a
-     │                          second socket (agent-engine.md §3 amendment)
+     │                          second socket (agent-engine.md, "How it fits together")
      └── vault client (ychrome-vault-proto) ──► vault agent socket
                                                 (separate process, holds keys)
 ```

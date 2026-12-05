@@ -695,7 +695,7 @@ fn handle_control_conn(daemon: &Daemon, entry: &SessionEntry, stream: TcpStream)
 /// Which protocol a unix-socket connection is speaking.
 ///
 /// This socket has carried newline-delimited JSON ops since it existed; the
-/// agent engine adds HTTP/1.1 at `/engine/*` (docs/agent-engine.md §3
+/// agent engine adds HTTP/1.1 at `/engine/*` (docs/agent-engine.md, "How it fits together"
 /// amendment). They are told apart by the FIRST BYTE, which is unambiguous and
 /// needs no negotiation: a JSON op is always an object and starts with `{`,
 /// while an HTTP request line always starts with a method token. No op name

@@ -3,7 +3,7 @@
 #
 # The composition an agent actually wants: url in, PNG out. It is a RECIPE and
 # not a new top-level verb on purpose — `ctl` is a thin client by design
-# (docs/agent-engine.md §3, "CLI = thin client"), and a `ychrome shot <url>`
+# (docs/agent-engine.md, "How it fits together", "CLI = thin client"), and a `ychrome shot <url>`
 # with its own flag set would be a second door onto `/engine/shot` that can
 # drift from it. Copy this file, or copy the four lines you need out of it.
 #

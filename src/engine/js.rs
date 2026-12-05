@@ -389,7 +389,7 @@ pub const RESTORE_PLACE: &str = r#"(place) => {
            scroll_y: Math.round(window.scrollY) };
 }"#;
 
-// ===== CAPTURE (docs/agent-engine.md §4, `/engine/shot`) =====================
+// ===== CAPTURE (docs/agent-engine.md, "The API", `/engine/shot`) =====================
 //
 // Three reads and one driver, and between them they are the whole reason a
 // cropped capture can be trusted. The engine never converts CSS pixels to

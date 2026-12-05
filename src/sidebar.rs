@@ -1515,7 +1515,7 @@ pub(crate) fn respond_ndjson_head(stream: &mut impl Write) {
 }
 
 /// Answer with raw bytes and an explicit content type. `/engine/shot` returns
-/// `image/png` per docs/agent-engine.md §4: a screenshot is bytes the HTTP
+/// `image/png` per docs/agent-engine.md, "The API": a screenshot is bytes the HTTP
 /// layer can carry natively, and base64 inside JSON would be a second encoding
 /// of it.
 ///
@@ -9591,7 +9591,7 @@ mod tests {
     }
 
     // The agent engine mounts /engine/* on the daemon's UNIX socket
-    // (docs/agent-engine.md §3 amendment), so the HTTP plumbing had to stop
+    // (docs/agent-engine.md, "How it fits together"), so the HTTP plumbing had to stop
     // being TCP-only. This is the lock: the SAME parser and the SAME responder,
     // driven end to end over a UnixStream pair, with the header gates intact.
     // If someone re-types either signature back to TcpStream, this fails to

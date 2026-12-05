@@ -1725,7 +1725,7 @@ pub const RUNTIME_END: &str = "ychrome-scriptlet-runtime:end";
 /// own script reads. In an isolated world every one of those edits is invisible
 /// to the page, and the script would run, report success, and change nothing.
 /// That exact mistake cost this project a release with `youtube-adblock`
-/// (docs/adblock.md §6), and a scriptlet plane is strictly more exposed to it.
+/// (docs/adblock.md, "Keeping each machine's copy current"), and a scriptlet plane is strictly more exposed to it.
 ///
 /// Deterministic by construction: `BTreeMap` of `BTreeSet`, serialized as JSON.
 pub fn generate_scriptlet_script(
@@ -2392,7 +2392,7 @@ mod tests {
             previous = entry.filters;
         }
         // 3,954 of the corpus's 5,057 `##+js(...)` filters, measured 2026-07-31.
-        // A change that moves this number should move docs/adblock.md §5 with it.
+        // A change that moves this number should move docs/adblock.md, "Scriptlets" with it.
         let total: usize = SCRIPTLETS.iter().map(|entry| entry.filters).sum();
         assert_eq!(total, 3954);
     }

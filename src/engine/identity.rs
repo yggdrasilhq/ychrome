@@ -628,7 +628,7 @@ fn save_filter(
     match await_async(|| slot.borrow_mut().take()) {
         Some(Ok(filter)) => Ok(filter),
         // A compile failure is TOTAL — one bad rule means no ad blocking at
-        // all, not one missing filter (docs/adblock.md §1). Say so loudly
+        // all, not one missing filter (docs/adblock.md, "What WebKit's content blocker actually accepts"). Say so loudly
         // rather than carrying on with an unfiltered view that looks fine.
         Some(Err(message)) => bail!("the content filter did not compile: {message}"),
         None => bail!("the content filter compile did not finish within 180s"),

@@ -40,9 +40,9 @@ src/abp.rs                      ABP/uBO filter syntax -> WebKit content-blocker 
 src/adblock.rs                  the filter-list roster, `ychrome adblock update|status|lists`,
                                 the ruleset's provenance sidecar
 assets/web-scriptlets/runtime.js   the `##+js(...)` scriptlet library (OURS, not uBO's;
-                                see docs/adblock.md §5 before touching it)
+                                see docs/adblock.md, "Scriptlets" before touching it)
 src/provision.rs                the BUNDLED-ASSET RECONCILER: one owner of "is this
-                                host's copy current?" (docs/adblock.md §6)
+                                host's copy current?" (docs/adblock.md, "Keeping each machine's copy current")
 src/webzoom.rs                  per-site zoom overrides (web-zoom.json)
 src/useragent.rs                the browser IDENTITY: the global preset + per-site
                                 overrides (ychrome/user-agent.json), `ychrome identity`

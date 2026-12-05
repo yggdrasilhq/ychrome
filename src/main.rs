@@ -1477,7 +1477,7 @@ fn main() -> Result<()> {
     // The agent engine (docs/agent-engine.md). Headless by construction: it
     // never opens a window on the invoking terminal's display and never emits
     // OSC 7717, so it is a peer of the surface path rather than a mode of it.
-    // `ychrome ctl <verb>` — the engine's thin client (docs/agent-engine.md §3).
+    // `ychrome ctl <verb>` — the engine's thin client (docs/agent-engine.md, "How it fits together").
     // Dispatched here for the same reason as `engine`: argv-prefix, before
     // clap, so the browser's url arg shape is untouched.
     if raw.get(1).map(String::as_str) == Some("ctl") {

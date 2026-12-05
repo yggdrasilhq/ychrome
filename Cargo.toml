@@ -22,7 +22,7 @@ repository = "https://github.com/yggdrasilhq/ychrome"
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
-# The agent engine's substrate (docs/agent-engine.md §9.1). These are the
+# The agent engine's substrate (docs/agent-engine.md, "Design decisions"). These are the
 # gir-generated bindings wry already links against — same versions, resolved by
 # the same lockfile entries — so the engine adds a module, not a toolchain.
 cairo-rs = { version = "0.18", features = ["png"] }

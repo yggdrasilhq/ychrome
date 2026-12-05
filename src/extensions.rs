@@ -756,7 +756,7 @@ mod tests {
     // PAGE's globals; in an isolated world every edit is invisible to the page
     // and the script reports success while changing nothing. That is not
     // hypothetical here — it is exactly how `youtube-adblock` shipped broken
-    // (docs/adblock.md §6), and a scriptlet plane is strictly more exposed.
+    // (docs/adblock.md, "Keeping each machine's copy current"), and a scriptlet plane is strictly more exposed.
     #[test]
     fn the_scriptlet_script_runs_in_the_main_world() {
         let ext = find(crate::abp::SCRIPTLET_SCRIPT_STEM).expect("scriptlets in catalog");

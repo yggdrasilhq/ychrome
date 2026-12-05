@@ -1,177 +1,175 @@
-# Surface Protocol (v0 — as shipped in yggterm 2.9.53)
+# The surface protocol: how ychrome talks to yggterm
 
-This is the contract ychrome pilots for libyggterm, as actually implemented.
-The authoritative copy lives in the yggterm repo at `docs/web-surfaces.md`;
-this file summarizes the app-side view. An earlier draft proposed a daemon
-socket RPC lane — that was replaced: the terminal byte stream itself is the
-transport.
+This page describes, from the app's side, the contract between ychrome and the yggterm window
+that displays it: how a program announces a web surface, keeps it alive and closes it, how it adds
+panes to the sidebar, how the window talks back to it, and the security rules on that channel. It
+is written for contributors to ychrome and for authors of other libyggterm apps. The
+authoritative copy of the contract lives in the yggterm repository at `docs/web-surfaces.md`;
+this page is version 0, as shipped in yggterm 2.9.53 and extended since.
 
-## Session identity handshake
+An earlier draft proposed a remote-procedure-call channel over the daemon's socket. It was
+replaced: the terminal's own byte stream is the transport.
 
-The yggterm host daemon exports into every PTY it owns:
+## How a program knows it is inside yggterm
+
+The yggterm host daemon exports two variables into every terminal it owns:
 
 ```
 YGGTERM_SESSION_ID=<the daemon's session key>
-YGGTERM_BIN=<path to the yggterm binary that owns the PTY>
+YGGTERM_BIN=<path to the yggterm binary that owns the terminal>
 ```
 
-Presence of `YGGTERM_SESSION_ID` ⇒ thin-client mode. Absence ⇒ standalone
-window. (The `$TMUX` detection pattern; survives ssh because the *remote*
-daemon owns the PTY.)
+If `YGGTERM_SESSION_ID` is present, ychrome runs as a thin client; if it is absent, ychrome opens
+its own window. This is the same pattern as detecting `$TMUX`, and it survives ssh because the
+daemon on the remote machine owns the remote terminal.
 
-## Control channel: OSC 7717 on stdout
+## The control channel: OSC 7717 on standard output
 
 ```
 ESC ] 7717 ; web-surface ; <action> ; <base64 json> BEL
 ```
 
-- actions: `open`, `heartbeat` (~4s cadence, full payload), `close`
-- payload: `{"session": $YGGTERM_SESSION_ID, "url": "...", "title": "..."}`
+- Actions: `open`, `heartbeat` (about every 4 seconds, carrying the full payload) and `close`.
+- Payload: `{"session": $YGGTERM_SESSION_ID, "url": "...", "title": "..."}`.
 
-Why OSC instead of a socket RPC: the PTY relay already reaches the GUI from
-every machine (remote daemon → ssh bridge → local daemon → xterm.js), so the
-control channel needs no discovery, no version negotiation, and no new
-transport — and unknown OSCs are invisible in plain terminals, which is the
-degradation story. The GUI keys surface state by the *stream* the OSC arrived
-on; the payload `session` field is diagnostic.
+An escape sequence was chosen over a socket call because the terminal relay already reaches the
+window from every machine (remote daemon, ssh bridge, local daemon, the terminal renderer). The
+control channel therefore needs no discovery, no version negotiation and no new transport, and an
+unknown OSC is invisible in an ordinary terminal, which gives the fallback for free. The window
+keys surface state by the stream the OSC arrived on; the `session` field in the payload is for
+diagnosis only.
 
-## Lifecycle rules the app must follow
+## Rules an app must follow
 
-- Emit `open` once, then `heartbeat` every ~4s while alive. The GUI expires
-  surfaces after 15s without a heartbeat — a SIGKILLed app never leaks an
-  overlay, and heartbeats re-heal the surface across GUI-side terminal
-  remounts.
-- Emit `close` on exit (Ctrl+C). The GUI's overlay ✕ sends a real Ctrl+C to
-  the PTY, so handling SIGINT is the whole close protocol.
-- Block in the foreground while the surface is open — a web surface is a
-  foreground program, not a session.
+- **Send `open` once, then `heartbeat` about every 4 seconds while alive.** The window expires a
+  surface after 15 seconds without a heartbeat, so an app killed with SIGKILL never leaves a stale
+  overlay, and heartbeats restore the surface if the window remounts the terminal.
+- **Send `close` on exit (Ctrl+C).** The close button on the overlay sends a real Ctrl+C to the
+  terminal, so handling SIGINT is the whole close protocol.
+- **Stay in the foreground while the surface is open.** A web surface is a foreground program, not
+  a background session.
 
-## Egress (yggterm-side)
+## Which machine the traffic leaves from
 
-Remote session + loopback URL ⇒ the GUI opens `ssh -N -L` to the session's
-machine; the remote sshd originates the target connection there (the egress
-rule). Non-loopback URLs currently load directly from the GUI host — v0 gap;
-the general fix is a per-surface SOCKS egress carried over the substrate,
-still open.
+When a remote session opens a loopback address, the window opens `ssh -N -L` to the session's
+machine, and the remote sshd makes the connection to the target there, as the network rule in
+[How ychrome is put together](architecture.md#the-network-rule) requires. Addresses that are not
+loopback currently load directly from the window's machine. That is a known gap in version 0; the
+general fix, a SOCKS exit for each surface carried over the existing connection, is still open.
 
-## Sidebar contribution (`sidebar` verb) — SHIPPED
+## Contributing sidebar panes: the `sidebar` verb
 
-ychrome contributes its vault and settings panes rather than yggterm hardcoding
-them. `RightPanelMode::Vault` and `::AppSidebar` are both deleted from yggterm.
+ychrome contributes its vault and settings panes itself; yggterm does not hard-code them. (The
+yggterm modes that used to, `RightPanelMode::Vault` and `RightPanelMode::AppSidebar`, have been
+deleted.)
 
 ```
 ESC ] 7717 ; sidebar ; declare ; <base64 {"session","control","control_token","app_name","panes":[{id,icon,title}],"policy_version","zoom_version"}> BEL
 ESC ] 7717 ; sidebar ; close   ; <base64 {"session"}> BEL
 ```
 
-`declare` is idempotent and re-emitted on the same ~4s heartbeat cadence as the
-web surface — that IS the contribution's liveness signal, and the GUI expires a
-contribution whose declares stop, so a SIGKILLed ychrome leaves no phantom
-buttons. It carries **no schema and no secret**: only a loopback control
-endpoint, the pane buttons, a stamp over this host's web-content policy — and
-`control_token`, the one secret a declare carries (see below).
+`declare` can be repeated safely and is re-sent on the same 4-second cadence as the surface
+heartbeat. That repetition is how the window knows the contribution is alive: it expires a
+contribution whose declarations stop, so a killed ychrome leaves no phantom buttons. A declaration
+carries no schema and only one secret. It has a local control address, the pane buttons, stamps
+describing this machine's web policy and zoom settings, and `control_token`, explained below.
 
-The GUI then talks to the control endpoint itself, over a plain socket (through
-an `ssh -L` forward when ychrome runs remotely):
+The window then talks to that control address itself, over an ordinary socket (through an
+`ssh -L` forward when ychrome runs on another machine):
 
 ```
-GET  <control>/pane/vault?host=<page host>            -> the schema          [GUI-only]
-GET  <control>/pane/settings?host=<host>&zoom=<pct>   -> the schema          [GUI-only]
+GET  <control>/pane/vault?host=<page host>            -> the schema          [window only]
+GET  <control>/pane/settings?host=<host>&zoom=<pct>   -> the schema          [window only]
 GET  <control>/policy                                 -> {adblock_rules, userscripts}
 GET  <control>/zoom                                   -> {sites:{host:percent}}
-GET  <control>/ping                                   -> stamps (+ commands  [GUI-only])
-POST <control>/action  {pane, action, values}         -> {schema?, toast?, eval?, reload_surface?, refetch_zoom?}  [GUI-only]
+GET  <control>/ping                                   -> stamps (+ commands  [window only])
+POST <control>/action  {pane, action, values}         -> {schema?, toast?, eval?, reload_surface?, refetch_zoom?}  [window only]
 ```
 
-An action is routed by the `pane` it came from, not by its name: the two panes
-return different schemas. The GUI injects the active surface's page host as
-`values.host` and its live effective zoom as `values.zoom` on every action, so a
-pane control can act relative to what is on screen.
+An action is routed by the pane it came from, not by its name, because the two panes return
+different schemas. On every action the window adds the active surface's page host as
+`values.host` and its live effective zoom as `values.zoom`, so a pane control can act on what is
+on screen.
 
-### `control_token` — who may drive the endpoint
+### Who may drive the control address: `control_token`
 
-The control endpoint is **page-reachable**. yggterm registers a
-`yggterm-appctl://` scheme in every surface's web context and proxies it to this
-very server, so page JS can address any route on it. Until 2026-07-27 only
-`/fido2/get|create` were gated, which meant any page in an ychrome surface could
-`fetch('yggterm-appctl://x/action', {method:'POST', ...})` and drive the settings
-pane: disable ad blocking, delete a userscript, switch the User-Agent identity —
-or run a vault `fill`, whose reply is an `eval` script the GUI injects into the
-requesting page, handing it a plaintext credential.
+The control address can be reached from web pages. yggterm registers a `yggterm-appctl://` scheme
+in every surface's web context and forwards it to this same server, so a page's JavaScript can
+address any route on it. Until 2026-07-27 only `/fido2/get` and `/fido2/create` were protected.
+Any page in a ychrome surface could therefore send
+`fetch('yggterm-appctl://x/action', {method:'POST', ...})` and drive the settings pane: turn off
+ad blocking, delete a userscript, change the user agent, or run a vault `fill`, whose reply is a
+script the window injects into the requesting page, handing that page a plaintext credential.
 
-The fix is a second bearer token with a different courier:
+The fix is a second bearer token that travels by a route a page cannot touch:
 
-- the daemon mints one per registered session (32 CSPRNG bytes, hex) and returns
-  it in the register reply;
-- the client puts it in the `sidebar ; declare` OSC — **the PTY stream, which a
-  page cannot read**, the same provenance as the passkey `request_id` that
-  authenticates `/fido2/grant`;
-- the GUI presents it as `X-Ychrome-Control` on every request to this app's
-  control endpoint;
-- the appctl bridge forwards a closed allow-list of page headers
-  (`X-Ychrome-Fido2`, `Content-Type`) and refuses a request target containing a
-  control character, so a page can neither send nor smuggle the header.
+- The daemon mints one per registered session (32 bytes from a cryptographic random source, as
+  hex) and returns it in the reply to registration.
+- The client puts it in the `sidebar ; declare` OSC. That is the terminal stream, which a page
+  cannot read; it is the same route as the passkey `request_id` that authenticates
+  `/fido2/grant`.
+- The window sends it as the `X-Ychrome-Control` header on every request to the app's control
+  address.
+- The `yggterm-appctl://` bridge forwards only a fixed list of page headers (`X-Ychrome-Fido2` and
+  `Content-Type`) and refuses any request target containing a control character, so a page can
+  neither send the header nor smuggle it in.
 
-Routes are classified in ONE table (`sidebar::route_access`), read by both the
-gate and the CORS headers, and the default is GUI-only — a route added later is
-gated until someone deliberately opens it. A refused request gets `403` naming
-itself and lands in the daemon journal as `control_refused` (never with a token
-in it).
+Routes are classified in one table, `sidebar::route_access`, which both the access check and the
+CORS headers read. The default is window-only, so a route added later is protected until someone
+deliberately opens it. A refused request gets a `403` naming itself and is logged in the daemon's
+journal as `control_refused`, never with a token in the line.
 
-**The signer's token cannot substitute.** It is baked into the shim userscript,
-so every page in the profile holds it by construction.
+The token that authenticates the passkey signer cannot stand in for it. That token is built into
+the shim userscript, so every page in the profile holds it by construction.
 
-**Reads that stay open, on purpose:** `/policy` and `/zoom`. A policy body is the
-ruleset and userscripts the GUI is about to inject into the page — the page can
-already see all of it — and the zoom map is a host→percent table. `/ping`'s
-liveness stamps are open too, so an OLDER GUI keeps its rail and its surfaces'
-ad blocking across a mixed-version deploy; its command DRAIN is gated, because
-draining is a mutation and a page could otherwise swallow a routed `open_tab`.
+Some reads stay open on purpose. `/policy` returns the ruleset and userscripts the window is about
+to inject into the page, which the page can already see, and `/zoom` is a table of hosts and
+percentages. `/ping`'s liveness stamps are open too, so an older window keeps its sidebar buttons
+and its ad blocking through an upgrade where versions are mixed. Draining the command queue on
+`/ping` is protected, because draining changes state and a page could otherwise swallow a routed
+`open_tab`.
 
-CORS reflects `*` **only** on `/fido2/get|create`, the two routes a page is meant
-to call. Everything else answers with no `Access-Control-Allow-Origin` at all,
-and a preflight for a GUI-only route is refused with the same named 403.
+CORS returns `Access-Control-Allow-Origin: *` only on `/fido2/get` and `/fido2/create`, the two
+routes a page is meant to call. Every other route sends no such header, and a preflight request for
+a window-only route is refused with the same named 403.
 
-**Threat model, stated plainly:** this closes the WEB boundary. A same-uid
-process on the app's host can read the daemon's memory and the vault socket
-anyway, exactly as `crate::passkey` already documents — it was never the threat
-this endpoint could defend against.
+The threat model, plainly: this closes the boundary against web pages. A process running as the
+same user on the app's machine can read the daemon's memory and the vault socket anyway, as
+`crate::passkey` already documents, and this endpoint was never able to defend against that.
 
-**Mixed versions.** An old GUI + a new ychrome keeps its rail, its policy and its
-zoom, but its pane fetches and actions are refused (it has no token to present)
-and its ping stops draining commands — visible in the journal, not silent. A new
-GUI + an old ychrome is unaffected: the header is ignored by a server with no
-gate. ychrome and yggterm deploy as a fleet, so the matched pair is the norm.
+### Mixed versions of the window and ychrome
 
-### The third mixed case: a new daemon and an OLD CLIENT — MEASURED LIVE 2026-07-31
+An old window with a new ychrome keeps its sidebar buttons, its policy and its zoom, but its pane
+fetches and actions are refused (it has no token to send) and its ping stops draining commands.
+The journal shows this; it is not silent. A new window with an old ychrome is unaffected, because
+a server with no check ignores the header. ychrome and yggterm are normally upgraded together, so
+a matched pair is the usual case.
 
-The two cases above are about the GUI. The one that actually bit is about the
-**client**, and it is worse because nothing about it looks broken:
+### The third mixed case: a new daemon and an old client
 
-> The vault and settings panes render one line — `control endpoint returned
-> 403` — while ad blocking and SponsorBlock keep working perfectly.
+This case was measured live on 2026-07-31. It is worse than the two above because nothing about
+it looks broken: the vault and settings panes show one line, `control endpoint returned 403`,
+while ad blocking and SponsorBlock keep working perfectly.
 
-A `ychrome` CLI built before 2026-07-28 emits a declare with **no
-`control_token` field at all**. It still re-declares the moved control url on
-every heartbeat (that has been true since 2026-07-18), so `/policy`, `/zoom` and
-`/ping` follow a handed-over daemon and the content plane is healthy — while
-every GUI-only route is refused **for the life of that process**. Restarting the
-daemon does not help. Restarting the GUI does not help. Only cycling that CLI
-does, because the CLI is the token's only courier.
+A `ychrome` command built before 2026-07-28 sends a declaration with no `control_token` field at
+all. It still re-declares the control address on every heartbeat (true since 2026-07-18), so
+`/policy`, `/zoom` and `/ping` follow a daemon that has been replaced and the content side stays
+healthy, while every window-only route is refused for the life of that process. Restarting the
+daemon does not help, and neither does restarting the window. Only restarting that command does,
+because the command is the token's only carrier.
 
-Three things close it:
+Three things now deal with it:
 
-1. **The client asserts its own capability.** `register` carries
-   `declares_control_token: true`; a binary older than the field cannot send it,
-   which is exactly what makes the absence trustworthy. The daemon records it per
-   session (re-asserted on every ~4s heartbeat, so it always describes the client
-   attached *now*) and reports it as `control_token_declared` in `status`.
-2. **The refusal names the cause and the remedy.** A GUI-only 403 now carries a
-   machine-readable `cause` — `client_predates_control_token`, `token_mismatch`
-   or `token_absent` — and prose that says which one it is and what ends it. The
-   client pid rides the JOURNAL line only: the 403 body is page-reachable, so it
-   carries no host facts.
-3. **`ychrome status` marks the sessions**, so the condition is findable without
+1. **The client states its own capability.** Registration carries
+   `declares_control_token: true`. A binary older than the field cannot send it, which is exactly
+   what makes its absence trustworthy. The daemon records it per session, refreshed on every
+   4-second heartbeat so it always describes the client attached now, and reports it as
+   `control_token_declared` in `status`.
+2. **The refusal names the cause and the remedy.** A window-only 403 carries a machine-readable
+   `cause` (`client_predates_control_token`, `token_mismatch` or `token_absent`) and text saying
+   which one it is and what ends it. The client's process id appears only in the journal line,
+   because the 403 body can be read by pages and so carries no facts about the machine.
+3. **`ychrome status` marks the affected sessions**, so the problem can be found without
    provoking a 403:
 
    ```
@@ -181,161 +179,159 @@ Three things close it:
               ychrome again.
    ```
 
-   Explicitly `false`, never merely absent: a daemon too old to report the field
-   has no gate either, so its panes work and a warning would be a false alarm.
+   The field is reported as explicitly `false`, never merely missing. A daemon too old to report
+   it has no check either, so its panes work, and a warning there would be a false alarm.
 
-**And the client cannot declare a stale endpoint at all.** `declare_current` is
-the one function that emits a declare, it registers first, and it takes no
-endpoint argument — so there is no variable a caller could hand it. The previous
-shape kept the last-known endpoint in a local and re-declared it whenever the
-re-register failed, which is precisely what happens DURING a handover: it
-published a url+token pair belonging to a daemon that had already exited, and if
-the successor re-bound the same port the GUI held a live url with a dead token.
-A missed declare costs one ~4s tick against the GUI's 15s expiry; a wrong one
-costs the rail.
+The client also cannot declare an out-of-date address. `declare_current` is the only function
+that sends a declaration; it registers first and takes no address argument, so there is nothing a
+caller could pass it. The previous design kept the last known address in a variable and
+re-declared it whenever re-registration failed, which is exactly what happens while a daemon is
+being replaced. It published an address and token belonging to a daemon that had already exited,
+and if the successor bound the same port, the window held a live address with a dead token. A
+missed declaration costs one 4-second tick against the window's 15-second expiry; a wrong one costs
+the sidebar.
 
-⚠ **Deploy rule, unchanged and now enforced by a visible marker:** hand over the
-daemon and cycle the clients together. `ychrome status` tells you which clients
-still owe a restart.
+When you deploy, replace the daemon and restart the clients together. `ychrome status` tells you
+which clients still need a restart.
 
 ### `app_name`
 
-The display name yggterm shows on the main zoom control ("Ychrome Global Zoom").
-The app names itself; yggterm hardcodes nothing. Absent ⇒ the generic "Web View
-Zoom".
+The name yggterm shows on the main zoom control, for example "Ychrome Global Zoom". The app names
+itself and yggterm hard-codes nothing. If it is absent, the control is labelled with the generic
+"Web View Zoom".
 
 ### `policy_version` and `/policy`
 
-Ad blocking and userscripts are ychrome's config, on ychrome's host — but they
-act on the GUI's webview, so the GUI must apply them. ychrome serves the
-*effective* policy (every enable/disable decision already made) and yggterm
-persists nothing but a compiled-filter cache WebKit demands.
+Ad blocking and userscripts are ychrome's configuration, kept on ychrome's machine, but they act on
+the window's web view, so the window has to apply them. ychrome serves the effective policy, with
+every enable and disable decision already made, and yggterm stores nothing except the compiled
+filter cache WebKit requires.
 
-`policy_version` is a **stat-only** stamp: paths, lengths, mtimes, plus the
-adblock decision. The GUI refetches `/policy` only when it moves, so a 10 KB
-`rules.json` never rides the ~4s heartbeat.
+`policy_version` is a stamp built only from file metadata (paths, lengths and modification times)
+plus the ad-blocking decision. The window fetches `/policy` again only when the stamp changes, so a
+10 KB `rules.json` never rides on the 4-second heartbeat.
 
-**`declare` is emitted BEFORE `web-surface;open`** — in `run_thin_client` and in
-the post-suspend re-emit. Userscripts inject at document-start, so the GUI holds
-the surface's creation until the policy lands. Open first and the surface is
-created unblocked: no userscripts, no adblock, silently, for its whole life.
+`declare` is sent **before** `web-surface ; open`, both in `run_thin_client` and when re-sending
+after a suspend. Userscripts inject at document start, so the window holds back creating the
+surface until the policy has arrived. Open first, and the surface is created with no userscripts
+and no ad blocking, silently, for its whole life.
 
-### `zoom_version` and `/zoom` — per-site zoom
+### `zoom_version` and `/zoom`: zoom per site
 
-yggterm has one global "Ychrome Global Zoom" (`web_surface_zoom_percent`). A
-daily browser needs a per-site number too: some sites read better at 130%, some
-at 80%, and it must persist per site. That is browsing config, so it lives on
-ychrome's host in `~/.yggterm/web-zoom.json` (`{ "sites": { host: percent } }`,
-host-global across profiles — zoom is readability, not identity).
+yggterm has one global zoom setting, "Ychrome Global Zoom" (`web_surface_zoom_percent`). A browser
+you use every day also needs a number per site, since some sites read better at 130% and some at
+80%, and it must persist. That is browsing configuration, so it lives on ychrome's machine in
+`~/.yggterm/web-zoom.json` as `{ "sites": { host: percent } }`. It is shared by all profiles on
+the machine, because zoom is about readability, not identity.
 
-`zoom_version` is a **stat-only-style** stamp over that map, the same trick as
-`policy_version`: the GUI refetches `/zoom` only when it moves, so an unchanged
-map never rides the ~4s heartbeat. `/zoom` returns `{ "sites": { host: percent } }`.
+`zoom_version` is a stamp over that file in the same style as `policy_version`, so an unchanged
+map never rides on the heartbeat. `/zoom` returns `{ "sites": { host: percent } }`.
 
-yggterm does the matching on the live page (longest-suffix: an entry for
-`youtube.com` covers `music.youtube.com` too — the sub-domain reach Chrome lacks;
-a bare TLD is never consulted) and applies the override on navigation, falling
-back to the global when a site has none. Unlike `/policy`, `/zoom` is
-**non-gating**: a slow fetch just leaves a surface on the global until the map
-lands. The old map stays applied while a new one is in flight, so there is no
-flicker to global and back.
+yggterm matches the live page against the map by longest suffix, so an entry for `youtube.com`
+also covers `music.youtube.com` (Chrome's zoom does not reach subdomains); a bare top-level domain
+is never consulted. It applies the override on navigation and falls back to the global setting for
+sites with no entry. Unlike `/policy`, `/zoom` does not hold anything back: a slow fetch just
+leaves a surface at the global zoom until the map arrives. The old map stays applied while a new
+one is being fetched, so the zoom never flickers to the global value and back.
 
-The settings pane's "This site" row steps the current host's override with `−`/
-`+` (from the live `values.zoom` the GUI injects) and clears it with `Reset`. The
-action reply sets `refetch_zoom: true` so the GUI re-reads `/zoom` and applies
-the change to the live page at once, without waiting for the next declare.
+The settings pane's "This site" row steps the current host's zoom down or up with `−` and `+`
+(starting from the live `values.zoom` the window sends) and clears it with `Reset`. The reply sets
+`refetch_zoom: true`, so the window reads `/zoom` again and applies the change to the live page
+at once, without waiting for the next declaration.
 
-`eval` is a script the GUI runs in the surface — the only way a host-resident
-credential reaches a client-rendered page. ychrome computes it; the GUI injects
-it. The vault never crosses the OSC, and a schema never carries a secret.
+### Scripts, field values and secrets in pane replies
 
-**The app owns every field's value.** A schema declares what each field holds;
-the GUI's copy is only the user's edits since that schema arrived, and applying a
-schema replaces it. So a schema must **echo the draft back** or the fields blank
-— ychrome keeps the Add-tab draft in its own `PaneState`. Conversely, a value the
-schema stops declaring is dropped by the GUI, which is what stops a typed password
-riding along on the next unrelated action.
+`eval` in an action reply is a script the window runs in the surface. It is the only way a
+credential held on ychrome's machine reaches a page the window renders: ychrome builds the script
+and the window injects it. The vault never crosses the OSC, and a schema never carries a secret.
 
-**Secrets are one-way.** A `secret` text-input carries what the user typed UP to
-ychrome on an action; ychrome declares it back empty. A generated password is
-never echoed down: an empty password field means `ychrome-vault add --generate`,
-so the password is rolled on this host and stored encrypted without ever entering
-yggterm.
+The app owns every field's value. A schema declares what each field holds; the window's copy is
+only the user's edits since that schema arrived, and applying a new schema replaces it. So a schema
+must echo the draft back or the fields go blank; ychrome keeps the Add tab's draft in its own
+`PaneState`. Conversely, a value the schema stops declaring is dropped by the window, which is what
+stops a typed password riding along on the next, unrelated action.
 
-An agent can open a contributed pane without clicking:
-`yggterm server app right-panel pane:vault`.
+Secrets travel one way. A `secret` text input carries what the user typed up to ychrome on an
+action, and ychrome declares it back empty. A generated password is never echoed down: an empty
+password field means `ychrome-vault add --generate`, so the password is created on this machine
+and stored encrypted without ever entering yggterm.
 
-Implementation: `src/sidebar.rs`. Widget vocabulary and the GUI side:
-`yggterm/.agents/skills/libyggterm-surfaces/SKILL.md`.
+An agent can open a contributed pane without clicking: `yggterm server app right-panel
+pane:vault`.
 
-## Command envelope on ping replies — BUILT 2026-07-18 (`src/daemon.rs`)
+The implementation is `src/sidebar.rs`. The widget vocabulary and the window side are described in
+yggterm's `.agents/skills/libyggterm-surfaces/SKILL.md`.
 
-The app→GUI ingress primitive (design: `docs/host-daemon.md`; normative
-platform copy: yggterm's `libyggterm-surfaces` SKILL). Served by the host
-daemon: each anchored session's control endpoint answers `GET /ping` (which,
-before the daemon, ychrome did not serve at all — liveness rode the OSC
-re-declare), and the daemon drains that session's routing queue on the reply.
-Wire shape from the app's side:
+## Commands from the app to the window, on ping replies
 
-- The GUI pings `GET <control>/ping?session=<env_id>&ack=<batch_id>`. The
-  `session` param names which session the ping is about (the env id our
-  declare carried); its presence marks a routing-capable GUI. `ack` names
-  the last command batch the GUI executed.
-- Our /ping reply MAY carry
-  `commands: {batch_id, entries:[{id, kind, session, ...args}]}` with v1
-  kinds `open_tab {session, url, raise}` and `toast {title, body, tone}`.
-- At-least-once delivery: we retain a batch until acked; the GUI dedups by
-  entry id. We expire undeliverable entries after 60s with a journal line.
-- Commands enter the queue ONLY from an explicit CLI verb (`ychrome <url>`
-  routing). Heartbeat/ping logic never synthesizes one; a ping only ever
-  refreshes.
+This is how an app asks the window to do something, for example open a tab (built 2026-07-18,
+`src/daemon.rs`; design in [The host daemon and routing](host-daemon.md), platform version in
+yggterm's `libyggterm-surfaces` skill). The host daemon serves it. Each session's control address
+answers `GET /ping` (before the daemon existed, ychrome did not serve `/ping` at all and liveness
+rode on the repeated declaration), and the daemon drains that session's queue of commands into the
+reply. From the app's side:
 
-## ⭐ OWED: the detached shape (user-settled 2026-07-31, NOT BUILT)
+- The window pings `GET <control>/ping?session=<env_id>&ack=<batch_id>`. `session` names the
+  session the ping is about (the id our declaration carried), and its presence marks a window that
+  can accept routed commands. `ack` names the last command batch the window carried out.
+- A `/ping` reply may carry `commands: {batch_id, entries:[{id, kind, session, ...args}]}`. Version
+  1 has two kinds: `open_tab {session, url, raise}` and `toast {title, body, tone}`.
+- Delivery is at least once: a batch is kept until acknowledged, and the window removes duplicates
+  by entry id. Entries that cannot be delivered expire after 60 seconds, with a journal line.
+- Commands enter the queue only from an explicit command (routing `ychrome <url>`). Heartbeat and
+  ping logic never create one; a ping only refreshes.
 
-Today this protocol has exactly two shapes, and the one an agent actually wants
-is neither of them:
+## Not built yet: a surface nobody is looking at
 
-| shape | how it is chosen | who sees it |
+Today the protocol has two shapes, and neither is what an automated agent wants:
+
+| Shape | How it is chosen | Who sees it |
 |---|---|---|
-| standalone window | `YGGTERM_SESSION_ID` absent | the human, in an OS window |
-| takes the session viewport | `YGGTERM_SESSION_ID` present ⇒ `open` | the human, in **their** yggterm |
+| Standalone window | `YGGTERM_SESSION_ID` absent | the person, in a desktop window |
+| Takes over the session viewport | `YGGTERM_SESSION_ID` present, then `open` | the person, in their own yggterm |
 
-**The missing third shape is the one that should be the DEFAULT for an agent:** a
-canonical surface that is alive and driveable and that **nobody is looking at**,
-which a human can be shown on request and taken off again without stopping it.
+The missing third shape should be the default for an agent: a surface that is alive and can be
+driven but that nobody is watching, which a person can be shown on request and stop watching
+again without stopping it. Background agent sessions do not need to appear in the person's
+yggterm window, and for most work doing so just clutters the sessions they are actually using.
+Sometimes they do want to browse alongside the agent, and for that an explicit attach is needed.
+yRDP already behaves this way, and the requirement is that every libyggterm app, ychrome
+included, should too.
 
-The user's words: *"The shadow sessions of agents need not connect to yggterm
-client GUI. This is already true for yRDP but I want it to be true for all
-libyggterm apps in general including ychrome… for many work it simply pollutes my
-Live sessions. Sometimes I do need to co-browse. For that attach is necessary."*
+This is not a small change on ychrome's side, because `open` both creates the surface and shows
+it. Nothing in the protocol means "exist, but stay out of the viewport", so the detached shape
+needs an addition to the protocol on yggterm's side, not a flag in ychrome:
 
-Why it is not a small change here: **the surface is CREATED by `open`, and `open`
-is also what reveals it.** There is no action in this protocol that means "exist
-but stay out of the viewport", so the detached shape needs a protocol addition on
-the yggterm side, not a flag on ychrome:
+- an action that creates a surface without showing it (the daemon can already hold surfaces that
+  are stashed or have never been shown, and everything built on running scripts in the page
+  already works on one; see "Which verbs need a MAPPED surface" in yggterm's
+  `docs/web-surfaces.md`);
+- `attach` and `detach` as explicit actions that can be repeated safely and only add, never
+  replace;
+- the surface's state reported in machine-readable output when it is created, so an agent never
+  has to guess whether it just took over the person's screen.
 
-- a create-without-reveal action (the daemon can already hold soft-stashed and
-  never-revealed surfaces — see yggterm `docs/web-surfaces.md`, "Which verbs need
-  a MAPPED surface": everything eval-backed already works on one),
-- `attach` / `detach` as explicit, idempotent, additive actions,
-- and the state announced in machine-readable output at creation, so an agent
-  never has to infer whether it just took the user's screen.
+The addition must keep these properties, whose normative statement is yggterm's
+`docs/agent-surface-attachment.md`: `detach` never stops anything; `attach` adds a viewer rather
+than handing the surface over; neither ever happens implicitly; and if a viewer is ever allowed to
+resize the surface rather than scale it, that change must carry a geometry epoch, so that
+coordinates learned before it are refused instead of being silently misapplied. yRDP has this
+working today (`yrdp repin`, the `epoch` in `screenshot`, and `geometry_stale` in `state`) and is
+the reference implementation. The detailed design is in
+[dream-detached-agent-surfaces.md](dream-detached-agent-surfaces.md).
 
-**Invariants the addition must hold** (from
-`yggterm/docs/agent-surface-attachment.md`, which is the normative version):
-`detach` never stops anything · `attach` adds a viewer rather than handing over ·
-neither is ever implicit · and if a viewer is ever allowed to RESIZE the surface
-rather than scale it, that re-pin must carry a **geometry epoch** so coordinates
-learned before it are refused rather than silently misapplied. yRDP has that
-mechanism working today (`yrdp repin` / `screenshot`'s `epoch` / `state`'s
-`geometry_stale`) and is the reference implementation.
+## Open questions for the next libyggterm apps
 
-## Open questions (for the next libyggterm apps)
+1. The per-surface SOCKS exit (borrowing the whole network identity), and checking that WebKit
+   sends host names to the proxy (socks5h) so DNS is resolved on the session's side.
+2. Where the Alt key-tip command registry hooks in, so app surfaces can be driven from the
+   keyboard and by agents like native ones.
+3. Live pane updates, for an app such as a system monitor that pushes a new schema without the
+   user doing anything. Today a schema changes only when a pane opens or in an action's reply.
 
-1. Per-surface SOCKS egress (full network-identity borrowing) and verifying
-   WebKit sends hostnames to the proxy (socks5h) so remote DNS resolves
-   session-side.
-2. Where the ALT+/KeyTips command registry hooks in, so app surfaces are
-   keyboard- and agent-drivable like native ones.
-3. Live pane updates (an ytop-class app pushing a new schema without the user
-   acting). Today a schema changes only on open or in an action's reply.
+## See also
+
+- [How ychrome is put together](architecture.md)
+- [The host daemon and routing](host-daemon.md)
+- [The password vault](vault.md)
+- [Documentation index](README.md)
