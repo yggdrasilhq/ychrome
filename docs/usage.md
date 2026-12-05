@@ -1,5 +1,9 @@
 # Using ychrome
 
+ychrome is a web viewport for the Yggdrasil ecosystem, and the pilot app for
+**libyggterm** — the pattern where a program launched in a yggterm terminal
+takes over yggterm's GUI surfaces.
+
 This page holds the usage guide and status notes that used to live in the README. The design
 reasoning is in [product.md](product.md) and [architecture.md](architecture.md).
 
@@ -80,3 +84,9 @@ machine's loopback-only dev server in the viewport, with egress on that
 machine, and Ctrl+C handed the terminal back. Standalone window mode also
 works. Contract: [protocol.md](protocol.md) (authoritative copy in
 yggterm's `docs/web-surfaces.md`).
+
+## Docs
+
+- [Product direction](product.md)
+- [Architecture](architecture.md)
+- [Surface protocol](protocol.md)

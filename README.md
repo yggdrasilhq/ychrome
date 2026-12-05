@@ -12,12 +12,18 @@ named profiles, so you can stay signed in to two accounts on the same site at on
 
 ## Try it
 
-ychrome is distributed through the package manager that ships with yggterm:
+ychrome is distributed through `ynpm`, the package manager that ships with yggterm. Install
+yggterm, make sure `~/.local/bin` is on your PATH (the installer warns when it is not), then
+install ychrome:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yggdrasilhq/yggterm/main/scripts/install.sh | sh
-ynpx @ygghq/ychrome
+export PATH="$HOME/.local/bin:$PATH"
+ynpm install @ygghq/ychrome
 ```
+
+That puts a `ychrome` command in `~/.local/bin`. To try it once without installing, run
+`ynpx @ygghq/ychrome` followed by the same arguments as the examples below.
 
 Inside a yggterm terminal, on any machine:
 
