@@ -1,99 +1,66 @@
 # ychrome
 
-ychrome is a web viewport for the Yggdrasil ecosystem, and the pilot app for
-**libyggterm** — the pattern where a program launched in a yggterm terminal
-takes over yggterm's GUI surfaces.
+ychrome is a small web browser that opens pages from whichever machine you are working on,
+including from a terminal connected to a remote server.
 
-## Quick start
+If you run a web app on a remote server, the page usually lives at `localhost` on that server,
+and you cannot open it from your own desk without setting up a tunnel first. I built ychrome so
+that typing `ychrome http://localhost:8000` in a [yggterm](https://github.com/yggdrasilhq/yggterm)
+terminal connected to that server just shows the page, inside the terminal window. The place
+you type the command decides which machine the address points to. It also keeps separate
+named profiles, so you can stay signed in to two accounts on the same site at once.
+
+## Try it
+
+ychrome is distributed through the package manager that ships with yggterm:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yggdrasilhq/yggterm/main/scripts/install.sh | sh
 ynpx @ygghq/ychrome
 ```
 
-## The design
+Inside a yggterm terminal, on any machine:
 
-The primary UX is *locality by invocation*:
-
-```
-# in a yggterm terminal connected to machine `dev`
-$ ychrome http://localhost:8000
+```sh
+ychrome http://localhost:8000     # show that machine's page in the terminal's viewport
+ychrome                           # pick a profile, then type an address
 ```
 
-The yggterm viewport for that session becomes a browser showing **dev's**
-`localhost:8000`. No flags, no tunnels to think about, no "which machine am I
-on" bookkeeping — where you typed the command *is* where the URL resolves.
-Closing ychrome (Ctrl+C, or closing the surface) hands the viewport back to
-the terminal.
+Outside yggterm, ychrome opens its own window instead:
 
-Under the hood, ychrome is a thin client: it finds the local yggterm host
-daemon, asks it to open a web surface for the calling session, and blocks in
-the foreground while the surface is alive. The daemon relays the request to
-the attached yggterm GUI; the GUI swaps the session viewport to a webview and
-routes localhost traffic back to the session's machine over the existing ssh
-substrate. The right sidebar belongs to ychrome while it runs (profiles,
-navigation, page info).
-
-## Standalone fallback
-
-Outside yggterm (a plain desktop, a bare xterm), ychrome degrades to opening
-its own window:
-
-```
+```sh
 ychrome https://chat.example.com --profile work
 ychrome https://chat.example.com --profile personal
 ```
 
-`--profile` gives each name an isolated persistent storage (cookies, logins),
-so multiple accounts on the same site coexist — each profile is its own
-host-owned session jar under `~/.yggterm/web-profiles/<name>` (the same jar the
-yggterm viewport uses, so a profile means one identity whether ychrome renders
-it standalone or hands it to yggterm).
+Press Ctrl+C, or close the page, to get your terminal back. More examples are in
+[docs/usage.md](docs/usage.md).
 
-`--via <ssh-host>` exists only in standalone mode: browse with that machine's
-network identity (its localhost, its internal DNS, its routes) when no yggterm
-is in the loop:
+## What works today
 
-```
-ychrome --via dev http://localhost:8000
-```
+- Opening a remote machine's local pages inside yggterm, and a standalone window elsewhere.
+- Named profiles, each with its own cookies and logins.
+- Ad and cookie-banner blocking compiled from public filter lists.
+- A built-in client for Bitwarden and Vaultwarden password vaults, with form autofill and
+  one-time codes.
+- A headless mode that scripts and AI agents can drive.
+- Prebuilt packages for Linux on x86-64 and ARM64. The page engine is the system's WebKitGTK.
 
-Inside yggterm this flag is unnecessary by design — running `ychrome` in a
-session already connects directly on that session's machine (the egress rule
-in [docs/architecture.md](docs/architecture.md)).
+Not built yet:
 
-## Profile picker (no arguments)
+- Signing in with passkeys from the browser. The vault can read and sign with them, but the
+  page side is not wired up.
+- Promoting a headless session into a visible window.
 
-Run `ychrome` with no URL and it shows a **profile picker** instead of a blank
-page:
+## More
 
-```
-# in a yggterm session
-ychrome
-```
-
-It serves a small picker page on a loopback port and points the yggterm
-viewport at it — a card per existing profile plus a URL/search field. Pick a
-profile and type a URL (or leave it blank to start on search); ychrome then
-opens that URL under that profile in the viewport. This is the natural entry
-point for the multi-account use case: one command, choose which identity to
-browse as. (The picker is thin-client only; standalone `ychrome` with no URL
-still opens a blank window.)
-
-## Status
-
-**Working end-to-end as of yggterm 2.9.53.** Live-verified: `ychrome
-http://localhost:8377` in a yggterm session on a remote machine rendered that
-machine's loopback-only dev server in the viewport, with egress on that
-machine, and Ctrl+C handed the terminal back. Standalone window mode also
-works. Contract: [docs/protocol.md](docs/protocol.md) (authoritative copy in
-yggterm's `docs/web-surfaces.md`).
-
-## Docs
-
-- [Product direction](docs/product.md)
-- [Architecture](docs/architecture.md)
-- [Surface protocol](docs/protocol.md)
+- [docs/usage.md](docs/usage.md): usage guide, profiles, the `--via` option and status notes.
+- [docs/product.md](docs/product.md): why ychrome exists and what it will not try to be.
+- [docs/architecture.md](docs/architecture.md) and [docs/protocol.md](docs/protocol.md): how
+  it talks to yggterm.
+- [docs/adblock.md](docs/adblock.md), [docs/vault.md](docs/vault.md),
+  [docs/agent-engine.md](docs/agent-engine.md): ad blocking, the password vault, headless use.
+- [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
