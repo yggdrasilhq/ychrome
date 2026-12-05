@@ -154,9 +154,10 @@ ychrome [--profile P] [--here] <url>
   /route refuses and the CLI warns and anchors instead of printing a
   success it cannot deliver (subject to the occupied-stream refusal
   above). (One GUI exists; deploying it first makes this transient.)
-- **The fleet router is ssh** (settled non-feature): `ssh dev ychrome
-  <url>` routes on dev with dev's identity and egress. Documented recipe,
-  zero code.
+- **Routing to another machine uses plain ssh** (settled non-feature):
+  `ssh buildbox ychrome <url>` runs the command through buildbox, so the
+  open is routed on buildbox with buildbox's identity and egress. It is a
+  documented recipe and needs no code.
 
 Latency: ≤2.5s when any ychrome session is foreground, ≤10s otherwise (see
 §5). A lost queue on daemon crash is a retyped command, journaled; the
@@ -222,7 +223,7 @@ that session's CLI. See `docs/protocol.md` §"The third mixed case".
 ### 6.1 The staleness handover (BUILT 2026-07-27)
 
 A stamp nothing acts on is a stamp that watches the bug happen. `status` has
-reported `stale: true` since the daemon shipped, and dev's daemon still served
+reported `stale: true` since the daemon shipped, and buildbox's daemon still served
 6.7 days of old code behind it, because `ensure()` compared only the REPORTED
 VERSION and ychrome's version is the constant `0.1.0`. Two failure modes bound
 the fix, and neither may be traded for the other:
@@ -275,7 +276,7 @@ daemons out from under running `ctl` scripts.
 
 `daemon restart` retires the daemon on the socket IT resolves and nothing else.
 A daemon bound under another `HOME` — a fixture root, an under-glass sandbox, an
-old `$YGGTERM_HOME` — is invisible to it and therefore immortal. Measured on dev
+old `$YGGTERM_HOME` — is invisible to it and therefore immortal. Measured on buildbox
 2026-08-08: three daemons, two on binaries deleted from disk, the oldest up
 153 h, each holding an Xvfb and a network process.
 
@@ -309,7 +310,7 @@ manual-only cleanup of a recurring leak is a leak. Measured again on
 sandbox's remapped `HOME`) serving a binary deleted from disk for 16 days,
 holding its singleton lock with nothing answering on its socket — invisible
 to `daemon restart` (which resolves only this shell's root) and harmless to
-nobody. The same morning: an oc default-root daemon serving deleted code for
+nobody. The same morning: a workbox default-root daemon serving deleted code for
 8 days, healed by `daemon restart` (no surfaces attached, nothing lost).
 
 The standing answer is the census on a timer: `scripts/install-reap-timer.sh`
@@ -383,15 +384,15 @@ campaign inherits a home instead of building one.
 
 1. yggterm GUI-only deploy on the GUI host (ping widening + `?session=`/ack +
    command drain + tests). No version bump, no daemon touch.
-2. ychrome fleet deploy (dev + the GUI host + a headless host, `./scripts/deploy-fleet.sh`,
+2. ychrome fleet deploy (buildbox + the GUI host + a headless host, `./scripts/deploy-fleet.sh`,
    same artifact everywhere). First invocation per host spawns the daemon.
 3. Vault agent untouched: **no re-unlock anywhere**.
 4. Live proofs (acceptance):
    - the GUI host-local: `ychrome <url>` in a plain terminal routes into a running
      default-profile surface, session raised, tab foreground, journal line
      on both ends.
-   - Cross-host: `ychrome --profile work <url>` in a dev ssh session
-     routes into the dev-anchored work surface rendered in the GUI host's GUI.
+   - Cross-host: `ychrome --profile work <url>` in a buildbox ssh session
+     routes into the buildbox-anchored work surface rendered in the GUI host's GUI.
    - Skew honesty: with the old GUI (pre-deploy), /route refuses and the
      CLI anchors with a warning.
    - `ychrome status --json` from an agent shows the registry and a clean
