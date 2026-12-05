@@ -496,7 +496,7 @@ pub struct ItemDetail {
     /// Before this, `ychrome-vault card` printed brand, cardholder, expiry and
     /// last4 while the sidebar's View pane showed a card as an entry with no
     /// content at all — the CLI and the pane disagreeing about the same five
-    /// fields, with the CLI right. The operator's loss was concrete: he keeps
+    /// fields, with the CLI right. The loss was concrete: a user can hold
     /// two cards from the same issuer with the same product name, and **last4
     /// is the only thing that tells them apart at a glance**, so the pane was
     /// withholding the one field that stops the wrong person being charged.
@@ -2860,12 +2860,12 @@ mod tests {
             item_name: "Cloudflare".into(),
             rp_id: "dash.cloudflare.com".into(),
             rp_name: "Cloudflare".into(),
-            user_name: "avikalpa".into(),
-            user_display_name: "Avikalpa".into(),
+            user_name: "example-user".into(),
+            user_display_name: "Example".into(),
             user_id: b"user-handle-bytes".to_vec(),
             credential_id: credential.credential_id.clone(),
             pkcs8_der: credential.pkcs8_der.to_vec(),
-            account_username: Some("avikalpa".into()),
+            account_username: Some("example-user".into()),
             creation_date: "2026-07-10T00:00:00.000Z".into(),
         };
         let body = vault.new_passkey_login_body(&passkey).unwrap();
@@ -3461,7 +3461,7 @@ mod tests {
             }),
             id: "card1".into(),
             item_type: 3,
-            name: Some(seal(key_bytes, "HDFC Regalia")),
+            name: Some(seal(key_bytes, "Zeta Rewards Card")),
             ..Default::default()
         };
         Vault::new(
@@ -3789,7 +3789,7 @@ mod tests {
                 "Type": 3,
                 "Card": {
                     "Number": json_str(seal(&key_bytes, "5500 0000 0000 0004")),
-                    "CardholderName": json_str(seal(&key_bytes, "A KUNDU")),
+                    "CardholderName": json_str(seal(&key_bytes, "A EXAMPLE")),
                     // Not an EncString at all: an older client stored it in the
                     // clear. Taken verbatim rather than dropped.
                     "Brand": "Mastercard",
@@ -3814,7 +3814,7 @@ mod tests {
 
         let card = vault.card("card1").expect("PascalCase is still a card");
         assert_eq!(card.brand.as_deref(), Some("Mastercard"));
-        assert_eq!(card.cardholder.as_deref(), Some("A KUNDU"));
+        assert_eq!(card.cardholder.as_deref(), Some("A EXAMPLE"));
         assert_eq!(card.last4.as_deref(), Some("0004"));
         let secret = vault.card_secret("card1").unwrap();
         assert_eq!(

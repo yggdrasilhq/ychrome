@@ -2,10 +2,9 @@
 
 Entries are removed in the same commit as their verified fix. Newest first.
 
-## ⛔ WebKitGUI (compositing ON, hardware GL) drops thin glyph bars at specific ppem — math "=" reads as "−" (found 2026-09-12, zcode seat, via a lesson-page app)
+## ⛔ WebKitGUI (compositing ON, hardware GL) drops thin glyph bars at specific ppem — math "=" reads as "−" (found 2026-09-12, via a lesson-page app)
 
-**Status:** OPEN · measured 2026-09-12 on two fleet hosts; web-exposed defect reported by the
-owner while reading lesson pages of an internal exam app in his ychrome row.
+**Status:** OPEN · measured 2026-09-12 on two hosts; web-exposed defect reported while reading lesson pages of an internal exam app in a ychrome row.
 
 On a MathJax v4 CHTML lesson page (NewCM woff2 webfonts), the **display-math equals sign
 renders as a single bar** — the top bar falls to near-invisible alpha — so an equation like
@@ -35,7 +34,7 @@ path rasterizes without atlas quantization and is correct. No web-level CSS reac
 **Mitigation shipped on the content side** (the app now serves MathJax **tex-svg.js** to
 WebKit-family engines — vector paths, no glyph atlas, defect cannot fire; Blink/WebView
 keep CHTML). That makes the app correct on ychrome but at SVG's unhinted softness — the
-owner's crispness ruling (soft math judged unacceptable twice) still loses in his main
+crispness requirement (soft math judged unacceptable twice) still loses in the main
 browser until THIS defect is fixed.
 
 **Candidate fixes here (one of):**
@@ -128,16 +127,16 @@ returning it as the one entry an auto-fill may use.
 ⚠ Sitting next to the known `/fill` decoy defect below, these compound: one picks the wrong field,
 the other supplies a wrong value, and both report success.
 
-## ⚠ `lore.py scan`'s PRIVATE-DATA GATE FIRES ON URL PATHS, BURYING A REAL LEAK IN FALSE POSITIVES
+## ⚠ The site-notes `scan` PRIVATE-DATA GATE FIRES ON URL PATHS, BURYING A REAL LEAK IN FALSE POSITIVES
 
 **Status:** OPEN. Measured 2026-08-11 on a clean checkout, before any local edit.
 
-`scan` reports 5 hits across the committed lore. **Four are false positives and one is real:**
+`scan` reports 5 hits across the committed notes. **Four are false positives and one is real:**
 
 | file | hit | verdict |
 |---|---|---|
-| `pay.google.com.md` | `/home/activity`, `/home/paymentmethods`, `/home/reauthprompt`, `/home/settings` | ⛔ FALSE. These are Google Pay **URL routes**, not home directories |
-| `rtionline.gov.in.md` | `guihost` | ✅ REAL. A fleet hostname in a public repo |
+| `pay.example.md` | four routes of the form `/home/<word>` | ⛔ FALSE. These are payment-site **URL routes**, not home directories |
+| `example-portal.example.md` | `guihost` | ✅ REAL. An internal hostname in a public repo |
 
 The `/home/<word>` pattern cannot tell a filesystem path from a URL path, and any site with a
 `/home/...` route trips it.
@@ -315,7 +314,7 @@ the two planes using different grammars for the same concept is a trap worth one
 
 ## ⛔⛔ `ctl fill` WRITES THE SECRET INTO A HIDDEN DECOY INPUT AND THEN VERIFIES THE DECOY
 
-Measured on a live Indian bank login (`netbank.examplebank-a.example`), which sandwiches the real password box
+Measured on a live bank login (`netbank.examplebank-a.example`), which sandwiches the real password box
 between two `display:none` `autocomplete="new-password"` honeypots. `/fill` takes the first
 `input[type=password]`, writes there, and answers `{"filled":"filled","ok":true}` with its own
 length readback passing (`want:14, got:14`) — while the field the form will submit is **empty**.
@@ -323,28 +322,28 @@ The 2026-08-07 `unverified` hardening cannot catch it: it reads back *the field 
 
 **Cost: a submit in that state spends a bank login attempt with an empty password**, on a bank that
 locks after repeated failures, and points the diagnosis at the credential instead of the tool.
-Plus **D2** (`type`'s `landed` is a false negative on every masked input) and **D3** (`lore.py`'s
-private-data lock caught a phone number and passed a bank customer ID into a public lore file).
+Plus **D2** (`type`'s `landed` is a false negative on every masked input) and **D3** (the site-notes
+private-data lock caught a phone number and passed a bank customer ID into a public notes file).
 
 ⇒ Full report with exact commands, exact responses, suggested fixes and one ranked feature ask
 (`/fill` needs a target selector — its absence forces the plaintext into the agent's argv):
-**`docs/agent-cobrowse-gaps-2026-08-10.md`** (a peer campaign row, 2026-08-10).
+**`docs/agent-cobrowse-gaps-2026-08-10.md`** (2026-08-10).
 
 ## ⛔⛔ THE ENGINE SERVES FROM A DELETED BINARY FOR DAYS AND 404s VERBS THE CLI ADVERTISES — and nothing says which build is answering
 
 **Status:** OPEN
 
-**Reported by the `practice` campaign row 2026-08-09** as *"`ctl frame` is
+**Reported 2026-08-09** by an exam-prep app's agent: `ctl frame` is
 advertised by the CLI's own help and the engine 404s it — either implement it or
-drop it from the usage line."*
+drop it from the usage line.
 
 ⛔ **DO NOT DROP IT. `ctl frame` IS IMPLEMENTED**, at `src/engine/api.rs:355`,
-shipped in `36cc027` *"a cross-origin child answers a selector, and a real click
-lands in it"* — which is also the answer to item 6 in the table below. Deleting
+shipped in `36cc027` ("a cross-origin child answers a selector, and a real click
+lands in it") — which is also the answer to item 6 in the table below. Deleting
 it from the usage line would have removed a working feature on the strength of a
 404.
 
-**What is actually true**, measured on `dev` the same day:
+**What is actually true**, measured on a headless host the same day:
 
     $ readlink /proc/2542173/exe
     $REPO/target/release/ychrome (deleted)
@@ -359,14 +358,14 @@ they are **two builds**, and nothing in the protocol says so.
 [[finding-the-gui-daemon-is-not-your-cli-daemon]],
 [[finding-identity-by-reference-decays]].
 
-⭐ **The report's cost is the point.** The reporter *"spent a round believing
-frame traversal was supported and only my arguments were wrong"*, then filed a
+⭐ **The report's cost is the point.** The reporter spent a round believing
+frame traversal was supported and only their arguments were wrong, then filed a
 remedy that would have deleted the feature. A 404 that cannot distinguish *"this
 verb does not exist"* from *"this build predates it"* sends the reader to the
 wrong system every time.
 
-⚠ **AND IT IS NOT ONE ENGINE — IT IS A FLEET.** Reported by the `practice` row
-and re-audited independently on `dev` 2026-08-09 (their count and mine differ, so
+⚠ **AND IT IS NOT ONE ENGINE — IT IS A FLEET.** Reported by the exam-prep agent
+and re-audited independently on a headless host 2026-08-09 (their count and mine differ, so
 take the wider one):
 
     11 ychrome-family processes; 10 running a binary that no longer exists
@@ -393,7 +392,7 @@ the only verb that 404s. A fix that restarts "the engine" fixes one of eleven.
 
 ⛔ **What this is NOT, checked because the obvious next thought is wrong.** This
 is not the 2026-07-20 zombie fork-bomb re-arming
-([[finding-ychrome-zombie-fork-bomb-dev]], whose SIGCHLD reaper is still owed).
+((the zombie fork-bomb finding), whose SIGCHLD reaper is still owed).
 Measured at the same moment: **0 zombies on the whole host**, 0 children on every
 one of the long-lived instances, 398 processes against a `pid_max` of 4,194,304.
 These are idle, not breeding. The cost today is memory and a wrong answer, not a
@@ -428,9 +427,9 @@ The reply names both builds and tells you which one is stale.
 
 **Status:** OPEN
 
-**Reported by the `practice` campaign row 2026-08-09**, driving GMAC's exam
-whiteboard (literallycanvas, inside an iframe). ⛔ **Filed separately from the
-`ctl input` entry below on the reporter's explicit instruction — it is a
+**Reported 2026-08-09** while driving an exam whiteboard (literallycanvas, inside an
+iframe). ⛔ **Filed separately from the
+`ctl input` entry below — it is a
 different failure**, and merging them would hide it.
 
 **What happens.** A full drag dispatched inside ONE `ctl eval` — mousedown, 3×
@@ -466,7 +465,7 @@ shape whose end coordinates differ from its start.
 
 ## ⛔ A BATCHED `ctl input` LOSES AND REORDERS EVENTS, AND REPORTS SUCCESS
 
-**Reported by the `practice` campaign row 2026-08-13**, driving a vendor exam
+**Reported 2026-08-13** while driving a vendor exam
 console's on-screen calculator. **Same family as the rAF drag entry above, but a
 different verb and a different surface** — this one needs no canvas and no
 drawing library.
@@ -489,7 +488,7 @@ round-trips instead of 1.
 
 ## ⭐ `ctl console` IS THE CAUSE-NAMING VERB AND IT READS LIKE A CAPTURE UTILITY
 
-**Reported 2026-08-13 by a row that wrote three wrong causal stories with this
+**Reported 2026-08-13 by an agent that wrote three wrong causal stories with this
 command one call away, across a long session of diagnosing broken pages, and
 never reached for it once.** ⛔ Filed as a **discoverability** defect, not a
 documentation nicety: every other `ctl` verb answers *what is the state*;
@@ -506,13 +505,13 @@ find out why a page is failing, and see whether it names `console` unprompted.
 
 **Status:** OPEN
 
-**Reported by the `practice` campaign row 2026-08-09**, from three successive
-sessions driving the PREPEXAM/CFA exam consoles. Filed here because ychrome is owned
-by the yggterm campaign row; the reporter touched no repo of ours.
+**Reported 2026-08-09**, from three successive
+sessions driving professional-exam consoles. Filed here because the reporter touched
+no repo of ours.
 
-⭐ **The test that selected these is the fleet's own dream test — *did an agent
+⭐ **The test that selected these is the project's own test — *did an agent
 hand-assemble this chore from primitives and get it wrong?*** Every item below is
-something three different rows rebuilt by hand. That is the argument for making
+something three different agents rebuilt by hand. That is the argument for making
 each one a verb: **an agent's discipline resets every session, a verb's does
 not.** ⛔ So the fix for the starred items is NOT better documentation.
 
@@ -536,22 +535,20 @@ which is the most expensive kind of wrong answer an instrument can give.
 
 **Falsifier, per row:** the chore is one `ctl` invocation with no `eval` in it.
 
-## ⛔ OWNER-REPORTED: AN OTP LOGIN VERIFIES INTO NOTHING — bakingo.com, works in Firefox and Chromium
+## ⛔ AN OTP LOGIN VERIFIES INTO NOTHING on a retail site, works in Firefox and Chromium
 
 **Status:** OPEN
 
-⭐ **Owner-reported 2026-08-08:** *"Our browser might be missing some std. web
-feature: consider this site https://www.bakingo.com/ I logined it using
-mobile/otp but after clicking verify on correct otp nothing happens in ychrome.
-I tried in firefox/chromium based browsers the same flow logged in the user or
-[asked] for more details in my case of registering."*
+⭐ **Reported 2026-08-08:** on a retail site, logging in with a mobile number and OTP
+did nothing after clicking verify on a correct OTP in ychrome, while the same flow
+succeeded in Firefox and Chromium-based browsers (or asked for registration details).
 
 **Why this one is filed high.** It is a SILENT dead end on a checkout flow, with
 a working control in two other engines, on a correct OTP. Whatever is missing
 does not throw where the user can see it — the button simply does nothing — so
 every site that uses the same capability fails the same invisible way and we
 would never hear about most of them. The value at risk is not one bakery: it is
-"can this browser be the one he actually uses".
+"can this browser be the one people actually use".
 
 ⚠ **NOT ROOT-CAUSED. Do not guess a cause from the engine's reputation.** The
 repo already carries three separate findings that WebKitGTK lacks things Chromium
@@ -577,10 +574,10 @@ first.
    (`[[bug-class-web-eval-bridge-dead-all-pages]]`). Prove the console answers
    at all before reading a silence as evidence of anything.
 
-⛔ **Do NOT drive the owner's real OTP flow to reproduce.** It costs a live SMS
-to his number and one attempt per code. Reproduce against the site's own
-pre-verify state first, and if a real OTP is genuinely required, that is an owner
-gate — park it rather than burning his codes.
+⛔ **Do NOT drive a real account's OTP flow to reproduce.** It costs a live SMS
+and one attempt per code. Reproduce against the site's own
+pre-verify state first, and if a real OTP is genuinely required, that needs the
+account holder — park it rather than burning codes.
 
 **Falsifier:** the same flow in ychrome with the console open. A named JS error
 identifies the gap; a clean console with no outbound verify request means the
@@ -590,8 +587,7 @@ click never reached the handler and the engine is not implicated.
 
 **Status:** OPEN
 
-⭐ **Owner-reported 2026-08-08:** *"I cannot shift select multiple entries in
-ychrome to drag them into a folder."*
+⭐ **Reported 2026-08-08:** shift-select of multiple entries to drag them into a folder is not possible.
 
 The sidebar tree's whole promise is the one in its own onboarding copy — *"Tabs
 move out of the page into a sidebar tree with folders you can [organise]"*
@@ -622,9 +618,9 @@ the sidebar exposes as its selection. One id means this entry stands.
 
 ## ⚠ VAULT PANE vs THE BITWARDEN EXTENSION — the parity gap, itemised
 
-**Status:** OPEN. Owner directive 2026-08-08: *"Make our vault GUI and implementation on par
-with Bitwarden's extension."* Tonight closed the defects that broke FUNCTION or that he could
-see; this entry is the honest remainder, so nobody reads the green ticks as parity.
+**Status:** OPEN. Requirement (2026-08-08): bring the vault GUI and implementation to parity
+with Bitwarden's extension. The latest pass closed the defects that broke FUNCTION or were
+visible; this entry is the honest remainder, so nobody reads the green ticks as parity.
 
 **Closed 2026-08-08** (do not re-open): passkeys were invisible to every ceremony
 (credential-id spelling); `icon:copy`/`icon:eye`/`icon:dice` printed as literal text over the
@@ -641,7 +637,7 @@ in the list.
 2. **No passkey removal.** An item's passkey can be read but not deleted from the pane.
 3. **A created passkey confirms nothing.** `fido2-create` mints and stores correctly, but the
    sidebar says nothing afterwards, so the user trusts a silent success — the same class the
-   owner's own razor names: *a status field without a readback is decoration*.
+   project's own rule names: *a status field without a readback is decoration*.
 4. **`clear_notes` / `clear_totp` are standing toggles**, not per-field actions. They read as
    two duplicated delete switches while scrolling and were reported as such. Bitwarden removes
    a value where the value lives.
@@ -739,17 +735,16 @@ User-tested the sidebar against the real Bitwarden extension side by side,
 
 ### 1. Edit could not SHOW a stored value — ✅ CLOSED 2026-08-02, twice, live-proven
 
-The user's words: *"I cannot edit the existing fields or see them to manually
-copy paste."* The pane was a REPLACE form, not an EDIT form, so you could not
+The report: existing fields could not be edited or seen for manual
+copy and paste. The pane was a REPLACE form, not an EDIT form, so you could not
 check what was stored or copy it by hand — the fallback every other client gives
 you when autofill misses.
 
 **The first fix** put a separate "Stored values" section under the form: one row
 per value the entry HOLDS, each with a `👁` and a `⧉`.
 
-**The user reported again the same evening**, side by side with Bitwarden:
-*"I cannot see passwords in edit mode and our vault UX looks so lifeless with
-dullness everywhere."* A list of rows beneath a column of blank boxes is not what
+**The same report came again that evening**, side by side with Bitwarden: passwords
+could not be seen in edit mode and the vault UX looked lifeless. A list of rows beneath a column of blank boxes is not what
 edit mode looks like in any client — the mask, the eye and the copy belong ON the
 field.
 
@@ -777,7 +772,7 @@ builds through the no-reveal owner, and the next render is built without it.
 
 ⚠ **Needs the yggterm side.** The mask, the inline verbs, the cards and the
 pinned footer are yggterm schema fields (`stored`, `actions`, `card`, footer
-`primary`) shipped on `lane/dev/youthful-inputs`. On an older GUI the schema
+`primary`) shipped on a feature branch. On an older GUI the schema
 degrades to plain boxes — the form still works, it just draws flat.
 
 ### 2. No copy actions on a row — ✅ CLOSED 2026-08-02, live-proven
@@ -816,9 +811,9 @@ and a user copying a password on some unrelated site did not consent to that.
 
 The pane shows: *"This host's vault agent does not report when it last synced,
 so nothing here can tell you whether it is current. Install the current
-ychrome-vault and hand the agent over."* The user: *"our sync now option should
-have last synced time and then sync now button … A warning text is
-non-confidence inspiring."*
+ychrome-vault and hand the agent over."* The requirement: the sync control shows
+the last-synced time with a sync button, because warning text is
+not confidence inspiring.
 
 **Root cause, measured 2026-08-02 — and the advice in that warning does not
 work.** `status_json` (the ONE status builder, `agent.rs:1772`) always sets
@@ -880,19 +875,19 @@ off so the GUI never recompiles a ruleset), a probe row created with
    confirms the clipboard, or names the refusal."* and the clipboard really holds
    it (see above).
 
-⚠ **WHAT IS STILL OWED: THE USER'S OWN DAEMONS.** The pane is served by the
-ychrome DAEMON, and both of this fleet's daemons were holding live surfaces
-(dev: 5, including the linked WhatsApp Web session; the GUI host: 3, two of them
+⚠ **WHAT IS STILL OWED: THE RUNNING DAEMONS.** The pane is served by the
+ychrome DAEMON, and both hosts' daemons were holding live surfaces
+(headless host: 5, including a linked chat web session; the GUI host: 3, two of them
 mid-task). Retiring one is the operator's call, not an agent's, so
 the binary is installed on both hosts and **the running daemons still serve the
 old pane**. One `ychrome daemon restart` per host adopts it; every session on
 that host re-registers in ~4s and its page reloads.
 
-⚠ **And on dev the vault AGENT still predates `last_sync_unix`**, so the pane
+⚠ **And on the headless host the vault AGENT still predates `last_sync_unix`**, so the pane
 there will show the warning branch until it is handed over. That is now a
 one-click button in the pane itself ("Hand the agent over (keeps it unlocked)"),
 which is deliberately where it was left: a handover that fails costs a master
-password, and it is his to spend.
+password, and that is the operator's to spend.
 
 ⚠ Same family as three other findings today: a version-gated hot-restart that
 cannot swap a same-version binary, `ctl --help` exiting 0 on a build without the
@@ -977,9 +972,9 @@ site you have no passkey for sees a pristine `navigator`.
 
 ### IT REACHED THE USER, 2026-08-01 — measured, and the cause is NOT what it looked like
 
-**Report:** a Forgejo 2FA page answered *"Could not read your security key. Your
-browser does not currently support WebAuthn."* — *"How am I supposed to use the
-passkey?"*
+**Report:** a git-forge 2FA page answered *"Could not read your security key. Your
+browser does not currently support WebAuthn."*, leaving no way to use the
+passkey.
 
 **Two independent faults, both measured on the GUI host. Neither was the documented
 "the vault holds no passkey for this host" case:** `ychrome-vault passkeys
@@ -1001,7 +996,7 @@ passkey?"*
    ⚠ **`agent_stale` is structurally incapable of catching this**, which is why
    the pane was silent: it compares the agent against the INSTALLED
    `ychrome-vault`, and both were the same six-day-old binary. `status` read
-   `unlocked`, `agent_stale: false`, 1116 items — a perfectly healthy vault —
+   `unlocked`, `agent_stale: false`, over a thousand items — a perfectly healthy vault —
    on the same socket that refused the op. Only ASKING for the op finds it.
    The remedy is also ordered: `handover` execs the *installed* binary, so a
    stale installed binary must be replaced FIRST or the handover is a no-op.
@@ -1030,9 +1025,9 @@ The shim's match patterns come only from rpIds the vault ALREADY holds
 credentials for, so a site you have no passkey for sees a pristine `navigator`
 — exactly right for the fingerprinting fix, and it also meant
 `navigator.credentials.create()` could never be called there. Every passkey in
-this vault was enrolled in some other browser. The user hit this on a Google
-sign-in: *"I cannot enter the passkey when anyone requests me … there is no
-clicking to give passkey or save a passkey."*
+this vault was enrolled in some other browser. This was hit on a Google
+sign-in: a passkey could not be entered when requested, and there was nothing
+to click to give or save a passkey.
 
 ⛔ The fix is NOT to widen the scope back, and it was not: **the user arms one
 host from the vault pane** ("Enrol a passkey here"), the anomaly exists only on
@@ -1063,7 +1058,7 @@ invariant is untouched and locked: scoping decides only WHERE
    holds a passkey for and confirmed the shim is present, then loaded one it
    does not and confirmed `navigator.credentials` is pristine. That is the
    observation that would actually close this.
-2. **The running vault agent predates the op**, so on dev today the browser
+2. **The running vault agent predates the op**, so on a headless host today the browser
    installs the shim NOWHERE. Verified live: the agent answers `unknown op
    "passkey-hosts"`. The code says so loudly on stderr, once, rather than
    letting it look like the healthy case — but until the agent is handed over
@@ -1088,7 +1083,7 @@ nothing back. A second surface on a profile another surface already holds
 therefore starts logged out and cannot keep a cookie — including a bot-check
 clearance cookie, which is why a challenged login can loop forever.
 
-Two things were owed. **One is done** (yggterm `lane/dev/ychrome-bugs-docs`):
+Two things were owed. **One is done** (yggterm feature branch):
 the silence. `WebSurfaceJarMode` now owns the decision, the spelling and the
 words — `persistent` / `ephemeral_by_request` / `no_jar_lock_held_elsewhere` —
 the mode is on the `profile_write_lock` trace line, and a degraded profile
@@ -1103,8 +1098,8 @@ means giving the loser a private COPY of the profile's cookies (a Netscape text
 file — mechanically easy) and its local storage. Editorially it is not easy:
 **every shadow surface an agent opens on a profile the user holds would then
 duplicate that profile's live session cookies to a second place on disk.** In a
-browser that carries the operator's brokerage sessions, spreading cookie jars is
-his decision to make. Options, so the next reader does not start from scratch:
+browser that carries the operator's financial sessions, spreading cookie jars is
+the operator's decision to make. Options, so the next reader does not start from scratch:
 
 1. copy-on-open into a scratch dir, wiped at teardown, with a startup sweep for
    crash leftovers — full fidelity, maximum secret spread;
@@ -1133,7 +1128,7 @@ sessions:
   operator's screen; it is the subject of `dream-detached-agent-surfaces.md` and
   of the detached-by-default rule in `yggterm/docs/agent-surface-attachment.md`.
 - **§1 Unlock request** and **§6 Autofill-from-vault.** The vault is the standing
-  friction: it is LOCKED on a headless host and dev (as root it answers `not_configured`) and
+  friction: it is LOCKED on headless hosts (as root it answers `not_configured`) and
   resolves only on the GUI host, and `fill-vault` needs a mapped surface so it is
   unavailable on exactly the detached surfaces agents are told to prefer. Every
   run pays this toll by hand.
@@ -1148,7 +1143,7 @@ and §7 table are already bug-shaped.
 ## ⚠ FLAKY TEST — `daemon_staleness` fails on a busy host, and it is NOT the code
 
 **Status:** OPEN
-**Characterised 2026-08-01 on dev, after it cost a session real time twice.**
+**Characterised 2026-08-01 on a headless host, after it cost a session real time twice.**
 Two tests in `tests/daemon_staleness.rs` fail intermittently:
 
 ```
@@ -1158,8 +1153,8 @@ a_gated_route_survives_a_daemon_handover_on_what_the_client_re_declares
     Os { code: 11, kind: WouldBlock }        ← a 5s read timeout, not a bug
 ```
 
-`control_get` gives a spawned real binary **5 s** to answer over TCP. dev is a
-32-core LXC that regularly sits at load 45-112 (the yggterm test binaries alone
+`control_get` gives a spawned real binary **5 s** to answer over TCP. the host is a
+32-core container that regularly sits at load 45-112 (the yggterm test binaries alone
 were measured at 1208% and 1144% CPU), and under that the budget is simply not
 enough.
 

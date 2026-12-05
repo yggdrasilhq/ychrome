@@ -86,7 +86,7 @@ fn vault_status() -> Result<Value> {
 /// ⚠ THIS LINE IS NOT THE USER-FACING SURFACE, AND ON 2026-08-01 IT REACHED
 /// NOBODY. ychrome's stderr is the PTY it was launched in; it is not in
 /// `~/.yggterm`, not in the GUI's `app-launch-logs`, and not anywhere an
-/// operator greps. The user met the failure at a Forgejo 2FA prompt as "Your
+/// operator greps. The failure surfaced at a git-forge 2FA prompt as "Your
 /// browser does not currently support WebAuthn" while this line existed and had
 /// nowhere to land. [`passkey_shim_widgets`] is the surface that answers that;
 /// this stays for the log-reading case and is deliberately secondary.
@@ -124,7 +124,7 @@ pub(crate) enum PasskeyShimState {
     /// are off on EVERY site while `status` reports a perfectly good vault.
     ///
     /// Measured on the GUI host 2026-08-01: `status` answered `state: unlocked`,
-    /// `agent_stale: false`, 1116 items — and the same socket answered
+    /// `agent_stale: false`, over a thousand items — and the same socket answered
     /// `unknown op "passkey-hosts"`. `agent_stale` compares the agent against
     /// the INSTALLED `ychrome-vault`, and both were the same six-day-old
     /// binary, so it is structurally incapable of catching this. Only asking
@@ -1679,7 +1679,7 @@ pub(crate) enum StoredField {
     /// A payment card's full number. Reveal-on-demand via `card-secret`, audited
     /// as `field=card-number` — never in a listing, never at rest, like a
     /// password. The View card previously showed only `•••• last4`; now the row
-    /// offers the same eye/copy a password does, because the user asked for a
+    /// offers the same eye/copy a password does, because the requirement is a
     /// real editor and a number you cannot see is a number you cannot verify.
     CardNumber,
     /// A card's security code (CVV). Same boundary as the number.
@@ -1688,8 +1688,8 @@ pub(crate) enum StoredField {
     /// be read, and says why when it cannot.
     Custom(String),
     /// A REPLACED password, by its position in the item's history (0 = the most
-    /// recently replaced). Bitwarden's "Password history", which the user asked
-    /// to have open by default rather than behind a link.
+    /// recently replaced). Bitwarden's "Password history", which is required
+    /// to be open by default rather than behind a link.
     ///
     /// Indexed rather than named because history entries have no names — only an
     /// order and a date — and reading one is the same one-render ask every other
@@ -1948,8 +1948,8 @@ fn item_row(item: &Value) -> Value {
     // Editing arrived as a third glyph in 2026-08-01 because the row had no
     // other way in; the row now OPENS the entry, exactly as every list in this
     // product opens what you click, and edit is a button on the page that opens.
-    // The user's words, 2026-08-04: *"the edit pencil icon can be dropped
-    // entirely in lieu of clicking the actual item."*
+    // Requirement: the edit pencil icon is dropped entirely in favour of
+    // clicking the item itself.
 
     // ⛔ EVERY BUTTON ABOVE PUTS A VALUE IN THE PAGE; NONE OF THEM GIVES IT TO
     // THE USER. That was the whole of the 2026-08-02 report: a user who needs a
@@ -2171,9 +2171,9 @@ pub(crate) fn freshness_widgets(freshness: &Freshness, last_error: Option<&str>)
     let mut widgets = Vec::new();
     match freshness {
         // A FACT, in the words a person would use, with the button under it.
-        // The user's report, 2026-08-02: *"our sync now option should have last
-        // synced time and then sync now button … A warning text is
-        // non-confidence inspiring."* A healthy vault says when it last pulled;
+        // Requirement: the sync control shows the last-synced time with a sync
+        // button under it, and warning text there does not inspire confidence.
+        // A healthy vault says when it last pulled;
         // only a vault that cannot be trusted raises its voice.
         Freshness::Fresh(age) => widgets.push(json!({
             "kind": "label", "muted": true,
@@ -3221,8 +3221,8 @@ fn view_tab_widgets(draft: &ViewDraft, reveal: Option<&Reveal>) -> Vec<Value> {
         }));
     } else {
         // ⛔ EXPANDED, NOT BEHIND A LINK. Bitwarden hides this list behind a
-        // "Password history" link; the user asked for it open (2026-08-04:
-        // *"password history should auto expand the list"*). It costs nothing to
+        // "Password history" link; the requirement is that the list opens
+        // expanded by default. It costs nothing to
         // show, because it is DATES — every value still needs its own eye.
         widgets.push(json!({
             "kind": "label", "muted": true,
@@ -3247,9 +3247,9 @@ fn view_tab_widgets(draft: &ViewDraft, reveal: Option<&Reveal>) -> Vec<Value> {
 
 /// The View pane's action bar.
 ///
-/// ⛔ EDIT IS FIRST AND IT IS A BUTTON WITH A WORD ON IT. The user's ask, in
-/// their words: *"the edit button should be the first element in this page with
-/// big button, archive icon and the delete icon"* — which is Bitwarden's own
+/// ⛔ EDIT IS FIRST AND IT IS A BUTTON WITH A WORD ON IT. The requirement: the
+/// edit button is the first element on the page, a big button followed by the
+/// archive icon and the delete icon — which is Bitwarden's own
 /// bar, and the reason the two icons are icon-only is that yggterm floats the
 /// trailing cluster from exactly that fact (`app_pane_first_icon_button`).
 ///
@@ -3295,10 +3295,10 @@ fn view_footer_widgets(draft: &ViewDraft) -> Vec<Value> {
 /// it stays there. A form PRE-FILLED with the stored password would break that
 /// on every render, which is why it is not, and why it must never become one.
 ///
-/// But the user's complaint was about the FORM, twice. First: *"I cannot edit
-/// the existing fields or see them to manually copy paste."* Then, when the
-/// answer to that was a separate "Stored values" list with its own eyes:
-/// *"I cannot see passwords in edit mode"* — because a list of rows beneath a
+/// But the complaint was about the FORM, twice. First: existing fields could
+/// not be edited or seen for manual copy and paste. Then, when the answer to
+/// that was a separate "Stored values" list with its own eyes, passwords still
+/// could not be seen in edit mode — because a list of rows beneath a
 /// column of blank boxes is not what "edit mode" looks like anywhere else. Every
 /// other client puts the mask, the eye and the copy ON the field.
 ///
@@ -4990,7 +4990,7 @@ impl PageContext {
 }
 
 /// The browsing-mode section: where the tabs live, and what happens to them on
-/// the next visit. The toggles the user asked for, in the browser's own settings
+/// the next visit. The required toggles, in the browser's own settings
 /// pane rather than buried in the tab strip.
 fn browsing_widgets(page: &PageContext) -> Vec<Value> {
     vec![
@@ -6172,10 +6172,10 @@ fn copy_script(label: &str, value: &str) -> String {
 /// This used to `querySelector` one selector list, `return 'no-otp-field'` when
 /// it matched nothing, and the caller toasted *"Filled …'s authenticator code"*
 /// either way — a lie-of-success on the exact flow where it hurts, because the
-/// user is mid-login with a code that expires in seconds. The user's report:
-/// *"In google TOTP our vault UI could not detect what to fill … on other
-/// clients I can just press edit beside the entry and copy paste the TOTP
-/// myself."* Every other client has a manual path; ours had none.
+/// user is mid-login with a code that expires in seconds. The report: on one
+/// provider's TOTP prompt the vault UI could not detect what to fill, while on
+/// other clients the user can press edit beside the entry and copy the TOTP by
+/// hand. Every other client has a manual path; ours had none.
 ///
 /// So the fill is now the FIRST rung of three, not the only one:
 ///   1. fill a field we recognise — including inside same-origin iframes, which
@@ -7118,9 +7118,9 @@ mod tests {
 
     /// A row's actions minus the ones every row carries, so a test about WHICH
     /// injector an item gets is not also a test of how many affordances exist.
-    /// ⛔ THE OTHER HALF OF THE 2026-08-02 REPORT: *"I cannot enter the passkey
-    /// when anyone requests me … there is no clicking to give passkey or save a
-    /// passkey."* Per-origin scoping made enrolment impossible on any site the
+    /// ⛔ THE OTHER HALF OF THAT REPORT: a passkey could not be entered when a
+    /// site requested one, and there was nothing to click to give or save a
+    /// passkey. Per-origin scoping made enrolment impossible on any site the
     /// vault had never seen, which is every site you have not already enrolled
     /// on — Google included. The answer is a deliberate per-site arm, not a
     /// wider default.
@@ -7277,9 +7277,8 @@ mod tests {
             None,
         );
         let text = serde_json::to_string(&widgets).unwrap();
-        // ⛔ A FACT, NOT A WARNING. The user, 2026-08-02: *"our sync now option
-        // should have last synced time and then sync now button … A warning
-        // text is non-confidence inspiring."*
+        // ⛔ A FACT, NOT A WARNING: the sync control shows the last-synced time
+        // with a sync button under it; warning text is not confidence inspiring.
         assert!(text.contains("Last synced 1 minute ago"), "{text}");
         assert!(
             !text.contains('\u{26a0}'),
@@ -7814,10 +7813,10 @@ mod tests {
             .unwrap_or_else(|| panic!("no widget {id}"))
     }
 
-    // ⛔ THE 2026-08-02 REPORT, BOTH HALVES. First: *"I cannot edit the existing
-    // fields or see them to manually copy paste."* Then, once that was answered
-    // with a separate "Stored values" list: *"I cannot see passwords in edit
-    // mode"* — because a list of rows under a column of blank boxes is not what
+    // ⛔ THE REPORT, BOTH HALVES. First: existing fields could not be edited or
+    // seen for manual copy and paste. Then, once that was answered with a
+    // separate "Stored values" list, passwords still could not be seen in edit
+    // mode — because a list of rows under a column of blank boxes is not what
     // edit mode looks like in any other client.
     //
     // So the mask, the eye and the copy are ON THE FIELD now. This test pins the
@@ -8533,7 +8532,7 @@ mod tests {
     #[test]
     fn a_card_row_offers_the_card_injector_and_still_carries_no_secret() {
         let card = item_row(&json!({
-            "name": "HDFC Regalia",
+            "name": "Zeta Rewards Card",
             "username": "",
             "folder": "Cards",
             "item_type": 3,
@@ -9730,7 +9729,7 @@ mod tests {
     }
 
     // ⛔ THE FAILURE THAT REACHED THE USER ON 2026-08-01. A vault agent older
-    // than this browser answers `status` perfectly — unlocked, 1116 items,
+    // than this browser answers `status` perfectly — unlocked, over a thousand items,
     // `agent_stale: false`, because the agent and the INSTALLED ychrome-vault
     // were the same binary — while answering `unknown op "passkey-hosts"` on the
     // same socket. Passkeys were off on every site, the pane said nothing, and

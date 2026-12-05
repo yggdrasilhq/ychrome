@@ -22,7 +22,7 @@ success for each surface: one fewer reason to tap the operator on the shoulder.
   backends are blind to the native webview); `app web screenshot` grabs the page.
 - **Route a tab** — the host daemon + `ychrome <url>` opens/routes a tab into a
   surface anchored elsewhere; identity is isolated per profile.
-- **Isolate identity** — one profile per persona (`meta`, `itr`, a bank) keeps
+- **Isolate identity** — one profile per persona (`social`, `tax`, a bank) keeps
   cookies and logins apart.
 
 Those are primitives. The dream is the layer above them — the verbs an agent
@@ -71,9 +71,9 @@ human is looking at the screen. Focus is a rendering concern, not a control one.
 
 ## 3. OTP from the data-fabric — the single biggest unassisted win
 
-Most Indian logins that matter for the triage work (banks, income-tax, and Meta
-checkpoints) send a one-time code by **SMS**, and those SMS already land in the
-personal data-fabric (`~/data/androidfs/<u>/SMS-import-export`, and WhatsApp for
+Many logins that matter (banks, tax portals, and social-network
+checkpoints) send a one-time code by **SMS**, and those SMS can already land in a
+local message archive the agent can read (an SMS export directory, and a chat app for
 some services). The operator's phone is not actually a required human — the code is
 already in a store the agent can read.
 
@@ -145,9 +145,9 @@ The grievance/Meta co-browse feeds **atlasStore**, where a screenshot alone is
 weak evidence. Re-imagine `app web capture --case <id>`: one verb snapshots the
 current page as a court-usable bundle — full-page PNG, the rendered DOM HTML, the
 final URL (post-redirect), an ISO timestamp, and optionally an MHTML/WACZ archive
-that replays offline — and drops it straight into the atlasStore intake with
+that replays offline — and drops it straight into an evidence-store intake with
 provenance. Capturing a filed complaint's acknowledgement, a bank dispute's status,
-or a Meta message thread becomes a single reproducible step instead of a manual
+or a social-network message thread becomes a single reproducible step instead of a manual
 screenshot-and-file.
 
 ## 8. Always-clamped surfaces — never overflow, so splits are safe

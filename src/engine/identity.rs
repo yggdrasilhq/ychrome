@@ -266,7 +266,7 @@ fn build(profile: &str) -> Result<ProfileIdentity> {
     // `<base_cache_directory>/WebKitCache`, so the engine filled
     // `<profile>/cache/WebKitCache` while the visible browser filled
     // `<profile>/WebKitCache` and NEITHER could read the other's records.
-    // Measured on dev and the GUI host before the fix: three profiles on each host
+    // Measured on a headless host and the GUI host before the fix: three profiles on each host
     // carried BOTH trees, one written by the engine and one by the surface.
     // Every engine page therefore refetched assets the user's own browser had
     // on disk a second earlier, and vice versa — "one browser" was true for
@@ -294,7 +294,7 @@ fn build(profile: &str) -> Result<ProfileIdentity> {
     // `<profile>/cookies`; the engine built its manager by hand and never did,
     // so EVERY engine page started with an empty jar and wrote nothing back.
     //
-    // Measured on dev, 2026-07-31: after a full page load under a fresh
+    // Measured on a headless host, 2026-07-31: after a full page load under a fresh
     // profile, that profile's directory held `cache/`, `storage/` and
     // `mediakeys/` and NO `cookies` file, while a profile the visible browser
     // had used held one. So the module's claim above — "a page logged in under

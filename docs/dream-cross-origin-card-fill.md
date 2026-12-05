@@ -11,7 +11,7 @@ it page-side. To do that it must **inject a script into the document that owns t
 
 Real payment forms do not live in that document. Google's buyflow is
 `payments.google.com/gp/w/u/0/buyflow2` inside an iframe on `play.google.com`; Stripe,
-Adyen, Checkout.com and Razorpay all do the same, deliberately — the whole point of a
+Adyen, Checkout.com and other gateways all do the same, deliberately — the whole point of a
 hosted card field is that the merchant page cannot read it. So the browser refuses our
 injection for exactly the reason the field exists.
 
@@ -61,8 +61,8 @@ Care needed:
 Expiry and last4 are already non-secret (`ychrome-vault card` prints them). An agent that
 only needs `10/27` should not have to touch the card op at all.
 
-## Why this matters beyond one $25 fee
+## Why this matters beyond one small fee
 
-Every future venue charge — IBKR, a domain renewal, a trademark filing, a cloud bill —
-lands on a hosted card field. Without this, each one either stops for the owner or falls
+Every future venue charge — a brokerage fee, a domain renewal, a trademark filing, a cloud bill —
+lands on a hosted card field. Without this, each one either stops for a human or falls
 back to the relay hack. With it, the vault keeps its promise *and* the agent finishes.

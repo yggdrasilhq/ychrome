@@ -12,7 +12,7 @@ Two things live in this repo, and they share one rule.
    over yggterm's GUI surfaces. `src/main.rs` (~770 lines).
 2. **`ychrome-vault`** — a native Bitwarden/Vaultwarden client: crypto, an
    unlock-caching agent, and a CLI. It **replaced `rbw`**, which was purged
-   fleet-wide on 2026-07-09. `crates/ychrome-vault/` (lib + bin).
+   from every host on 2026-07-09. `crates/ychrome-vault/` (lib + bin).
 
 **The rule both obey:** an app OWNS its content, its crate, and its state;
 yggterm provides only a generic surface interface. Never add ychrome-specific
@@ -21,7 +21,7 @@ State is **app-owned**, with mode-specific physical placement. App policy and
 the vault peer live on the invoking host. Standalone/headless profile jars use
 that host; thin-client native web contexts can store their jars on the GUI
 host while keeping invoking-host egress. The matrix in `docs/architecture.md`
-is the migration door. Shared fleet profile identity is a new target, not a
+is the migration door. Shared cross-host profile identity is a new target, not a
 claim that current host-local files or live contexts already synchronize.
 
 ## Repo map
@@ -83,8 +83,8 @@ An earlier project note had these **backwards** and would have permanently
 destroyed items while reporting them recoverable. `ychrome-vault rm` trashes by
 default; `--permanent` is explicit and says so in its output. **`rm` is
 deliberately NOT wired into the sidebar** — a destructive verb needs its contract
-confirmed before it gets a button. User standing steer: *"Be very careful before
-rm-ing."* Never run a write against the real vault without saying what you are
+confirmed before it gets a button. Standing rule: be very careful before
+rm-ing. Never run a write against the real vault without saying what you are
 about to do.
 
 ### `edit` patches the raw record; it never rebuilds one
@@ -135,9 +135,8 @@ record) and `Vault::edit_body` patches **that**:
 **2026-08-01.** A password corrected in the official Bitwarden extension was
 filled from our copy — the OLD value — into a sign-in form. Nothing was broken:
 an unlocked agent holds its ciphers until something asks it to re-pull, and with
-`lock_timeout_secs: 0` (this fleet's default) it can sit unlocked for days.
-Nothing on screen said the copy was hours old, and the user's own words were
-*"I cannot ask the vault in GUI in any way to resync."*
+`lock_timeout_secs: 0` (the default here) it can sit unlocked for days.
+Nothing on screen said the copy was hours old, and there was no way to ask the vault in the GUI to resync.
 
 - `VaultManager::last_sync` is the fact, written in ONE place (`mark_synced`)
   reached by `unlock`, `resync` and therefore every write. `lock` clears it —
@@ -170,8 +169,8 @@ it does not know and would otherwise report a save that changed nothing.
 ### ⛔ READING a stored value: the eye, the copy, and the rule that survived
 
 **2026-08-02.** The empty boxes were correct and incomplete: the pane could put a
-credential INTO a page and never give one to the user, so *"I cannot edit the
-existing fields or see them to manually copy paste."* The invariant is now stated
+credential INTO a page and never give one to the user, so existing fields could not be edited
+or seen for manual copy and paste. The invariant is now stated
 in the form that is actually load-bearing —
 
 > **A secret is never in a schema AT REST and never in a LISTING.**
@@ -328,18 +327,18 @@ ychrome-vault sync | lock | stop-agent | ping | status | diagnose | check
 
 ## Fleet, build, deploy
 
-Hosts: **dev, the GUI host, a headless host, and two service hosts** — all x86_64 Debian.
-**`pi` and `dev` are the SAME MACHINE** (machine-id `03d282108f6f`; `ssh dev`
+Hosts: **a build host, the GUI host, a headless host, and two service hosts** — all x86_64 Debian.
+The build host and the login host may be the SAME MACHINE (`ssh <build-host>`
 loops back). The GUI host is the live desktop (yggterm GUI + daemon).
 
 **There is no deploy script.** `scripts/deploy-fleet.sh` does not exist and never
-did (a memory note claims otherwise — it is wrong). The fleet-binary-sync hook
-does not cover this either: its roster is `(yedit ychrome)` over `~/.local/bin`,
+did (an old note claims otherwise — it is wrong). A binary-sync hook
+does not cover this either: its roster covers `~/.local/bin`,
 and `ychrome-vault` lives in **`/usr/local/bin`**, root-owned, which an rsync
-running as `pi` cannot write. Deploy is manual, per host, in this order:
+running as the normal user cannot write. Deploy is manual, per host, in this order:
 
 ```sh
-# 1. build ONCE (all five hosts are x86_64 Debian)
+# 1. build ONCE (all hosts are x86_64 Debian)
 cargo test -p ychrome-vault && cargo build --release -p ychrome-vault
 
 # 2. install locally
@@ -411,7 +410,7 @@ ps -o pid,lstart -p $PID; readlink /proc/$PID/exe   # SAME pid, SAME start time,
                                                     # DIFFERENT exe, no " (deleted)"
 ychrome-vault status | jq '{agent_stale,state,item_count}'
 # state must still be "unlocked" and item_count intact — and no master password
-# was typed. Run it on a host with NO agent first (free), then dev, then the GUI host.
+# was typed. Run it on a host with NO agent first (free), then the build host, then the GUI host.
 ```
 
 **Opening a contributed pane in the live GUI.** `server app right-panel
@@ -444,7 +443,7 @@ prerequisite).
   bind itself (`~/.yggterm/ychrome/daemon.sock`, 0600); a stale socket is
   reclaimed. `~/.yggterm/ychrome/journal.jsonl` audits every route/deliver/drop/
   reap.
-- **⛔ The stale-daemon trap, ychrome's own version** (fixed 2026-07-27; dev's
+- **⛔ The stale-daemon trap, ychrome's own version** (fixed 2026-07-27; a build host's
   daemon had served old code for 6.7 days before it was). `ensure()` used to
   compare only the daemon's REPORTED VERSION, and ychrome's version is the
   constant `0.1.0` — so every rebuild left the running daemon serving the old
@@ -505,7 +504,7 @@ prerequisite).
   for "the panes will not open" (2026-07-31). Detail: `docs/protocol.md`
   §"The third mixed case".
 
-Proven end-to-end on dev via socket + curl (register → skew-honest refuse →
+Proven end-to-end on a headless host via socket + curl (register → skew-honest refuse →
 `?session=` ping → route → envelope drain → at-least-once re-send → ack →
 staleness → reap-closes-the-port). Live GUI proof: see the deploy section.
 
@@ -839,7 +838,7 @@ client and holds no schema of its own.
 ### ⚠ A SELECTOR CLICK EITHER LANDS OR REFUSES. It never reports a dispatch that hit nothing.
 
 `document.querySelector` returns the FIRST match and real pages carry hidden
-duplicates (IBKR's login has six-plus `button[type=submit]`, five dead, the live
+duplicates (a brokerage login has six-plus `button[type=submit]`, five dead, the live
 one third). `/engine/input` therefore resolves a selector to the **hittable**
 matches, in document order, and takes the first — never the first raw match.
 
@@ -900,7 +899,7 @@ anything a framework renders asynchronously. An unmet wait returns
 
 Worked examples:
 `assets/engine-recipes/{crawl-and-extract,form-fill,watch-page-until,capture-page}.sh`.
-`run-all.sh` runs all four; green on dev, the GUI host and a headless host.
+`run-all.sh` runs all four; green on the build host, the GUI host and a headless host.
 
 ### Screenshots — four regions, one snapshot primitive
 
@@ -1050,7 +1049,7 @@ reply.
 
 ### ⭐ A CROSS-ORIGIN FRAME IS REACHABLE, AND IT NEEDS NO WEB-PROCESS EXTENSION
 
-**Measured 2026-08-06 by `ychrome engine frames`, 8/8 on dev.** `ctl eval` runs
+**Measured 2026-08-06 by `ychrome engine frames`, 8/8 on a headless host.** `ctl eval` runs
 in the TOP document, so a payment UI inside a bank's iframe could not be read or
 driven, and the open question was whether reaching it meant a **WebKit
 web-process extension** — a second shared object, a second lifecycle, a second
@@ -1109,7 +1108,7 @@ forgeable. `point_outside_frame` — the resolved point fell outside the iframe'
 box, where a click would land on the EMBEDDING page. Everything else keeps the
 top-document resolver's exact words (`target_moved`, zero-size element).
 
-Gate: `ychrome engine frame-verb` (8/8 on dev, 2026-08-08). It installs NO probe
+Gate: `ychrome engine frame-verb` (8/8 on a headless host, 2026-08-08). It installs NO probe
 script — the bridge it exercises is the one `identity::build` attaches to every
 engine profile, so a green run is evidence about the shipped path.
 
@@ -1180,7 +1179,7 @@ true when `cf-mitigated` is present, or on a 403/503 carrying a `cf-ray`.
 - ~~**SponsorBlock's runtime state has never been observed in the engine.**~~
   **CLOSED 2026-07-31.** The old note read `window.__ysb` from a page-world
   `eval`, which cannot see an isolated-world global — the instrument was wrong,
-  not the script. Observed live in the engine on dev: segments fetched, and the
+  not the script. Observed live in the engine on a headless host: segments fetched, and the
   player jumped 157.88 → 208.28 past a sponsor. Probe with `data-ysb`.
 - **Stop the daemon with the `stop` op, not `kill`.** SIGTERM skips
   `engine::api::shutdown()`, so the engine's headless display is orphaned.
@@ -1205,10 +1204,8 @@ failure. Run them under a private `HOME` and they touch nothing of the user's.
 
 ## ★★★ THE SHADOW SURFACE IS A WEBAPP DEVELOPMENT LOOP, not only a scraper
 
-**User-stated intent, 2026-08-04:**
-
-> *"ychrome's shadow can be used similarly for developing webapps and agents can iterate by
-> actually going through the human UX in a human-like fashion to iterate on fixes."*
+**Stated intent, 2026-08-04:** ychrome's shadow can be used similarly for developing webapps,
+with agents iterating on fixes by actually going through the human UX in a human-like fashion.
 
 The agent engine is usually reached for to **get something out of a site** — a status, a table, a
 login-walled record. That is the extraction use. The other use, deliberately built and
@@ -1230,7 +1227,7 @@ around it. This is how the fill/click/hit-testing verbs earned their current sha
 ⛔ **Never test a webapp change by reading the code and declaring it correct.** The whole reason
 this surface exists is that a page's correctness is a property of *using* it.
 
-★ **DREAM AND IMPLEMENT AS YOU GO (standing user directive).** While working any task here,
+★ **DREAM AND IMPLEMENT AS YOU GO (standing directive).** While working any task here,
 propose and build the verb you wished existed rather than routing around it. `web do`,
 `--selector-set`, `web ensure` healing, and the faithful `web screenshot` all arrived mid-task
 that way. Record what you learn in `ychrome-site-lore` — ⚠ **naming the file for the HOST the

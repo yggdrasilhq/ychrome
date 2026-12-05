@@ -840,7 +840,7 @@ fn handle_picker_conn(stream: TcpStream, session: &str, target: &Arc<Mutex<Surfa
         // the session host is the machine whose profile jars are real for
         // this browser. The GUI host's own ~/.yggterm/web-profiles is another
         // machine's truth, and a GUI-host-local list once drew all of the GUI
-        // host's profiles into a dev session's picker — the "ychrome always
+        // host's profiles into a remote session's picker — the "ychrome always
         // opens on the GUI host" defect. Names only: avatars and the protect
         // flag stay GUI-side until the card's metadata writes learn to cross
         // hosts too.
@@ -1172,7 +1172,7 @@ fn run_daemon_verb(sub: Option<&str>, as_json: bool) -> Result<()> {
             }
             // ⛔ THE HANDOVER IS NOT THE WHOLE HOST. `restart` retires the daemon
             // on the socket it resolves and is blind to every daemon bound
-            // elsewhere, which is why three of them once accumulated on dev
+            // elsewhere, which is why three of them once accumulated on a headless host
             // behind a restart that reported success.
             //
             // `Abandoned` only, and the narrowness is load-bearing: a daemon on

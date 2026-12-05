@@ -1,11 +1,11 @@
 # ychrome site-lore has moved
 
-The per-site browser lore left this repo on 2026-09-05: it now lives in the
-fleet's private lore plane as its own repo — dataset dir
-`~/data/msggraph/lores/ychrome` on every fleet host.
+The per-site browser lore left this repo on 2026-09-05: it now lives in a
+separate private notes store, outside this repository. Point the `lore.py`
+tool at that store with its `SKILL_DIR` environment override.
 
-    python3 ~/data/msggraph/lores/ychrome/lore.py get <domain>
-    python3 ~/data/msggraph/lores/ychrome/lore.py log <domain> WORKS --slug <slug> --body-file <f>
+    python3 <notes-store>/lore.py get <domain>
+    python3 <notes-store>/lore.py log <domain> WORKS --slug <slug> --body-file <f>
 
-Same lore.py, same entry format; SKILL.md moved with it (renamed
-lore-ychrome). Git history in this public repo still carries the old copies.
+Same lore.py, same entry format. Git history in this public repo still carries
+the old copies.

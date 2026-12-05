@@ -233,7 +233,7 @@ fn the_field_whitelist_names_every_field_it_accepts() {
 fn an_agent_error_stays_on_stderr_with_a_non_zero_exit() {
     let out = run(
         "agent-error",
-        r#"{"ok":false,"error":"HDFC Card has no password"}"#,
+        r#"{"ok":false,"error":"Zeta Card has no password"}"#,
         &["get", "x"],
     );
     assert_eq!(out.code, Some(1));

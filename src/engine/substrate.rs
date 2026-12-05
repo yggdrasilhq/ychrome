@@ -270,7 +270,7 @@ pub(crate) fn is_an_orphaned_engine_display(argv: &[String], ppid: u32) -> bool 
 /// SIGKILL — so an ungracefully-killed daemon leaves an X server alive until the
 /// host reboots.
 ///
-/// Measured on dev, 2026-07-31: **15 orphaned `Xvfb` across `:90`-`:104`**, one
+/// Measured on a headless host, 2026-07-31: **15 orphaned `Xvfb` across `:90`-`:104`**, one
 /// per daemon lost to the socket race, each still holding ~30 MB and a display
 /// number the next engine had to skip. That is why displays climbed to `:105`.
 pub fn reap_orphaned_displays() -> Vec<String> {
@@ -417,7 +417,7 @@ impl HeadlessDisplay {
             // means *their compositor*. GTK connected to wayland-0, ignored the
             // Xvfb we had just started for it, and put real `ychrome` toplevels
             // on the human's desktop — including, live on 2026-07-31, a
-            // filled-in brokerage login over the video he was watching.
+            // filled-in login form over the video being watched.
             //
             // Unsetting a variable is never isolation. The engine must name its
             // world POSITIVELY: force the X11 backend so `DISPLAY` is the only

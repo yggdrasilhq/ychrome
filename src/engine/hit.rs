@@ -3,7 +3,7 @@
 //! **What it exists to stop.** `/engine/input` once resolved
 //! `{"type":"click","selector":"button[type=submit]"}` to a hidden duplicate and
 //! answered `{"dispatched":3,"ok":true}` while the real control's handler never
-//! fired. On IBKR's login page that reported success cost a reporting agent
+//! fired. On a brokerage login page that reported success cost a reporting agent
 //! three wrong conclusions in one session, one of which blamed the operator's
 //! vault for a 2FA rejection that had never been submitted.
 //!

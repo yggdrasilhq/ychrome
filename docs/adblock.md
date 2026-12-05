@@ -192,7 +192,7 @@ that load. The generated ruleset is therefore laid out in this order:
 
 A bot check (a "verify you are human" challenge) must never be blocked by accident, because the
 failure has no symptom a person can read: the login page just comes back, again and again. That
-exact thing happened on a login in July 2026, and the user reported it to Cloudflare rather than to
+exact thing happened on a login in July 2026, and it was reported to the CDN vendor rather than to
 this project.
 
 `abp::bot_check_guard_rules` appends two `ignore-previous-rules` entries to the very end of every

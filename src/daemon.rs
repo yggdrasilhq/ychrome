@@ -965,7 +965,7 @@ fn vault_agent_reachable() -> bool {
 /// invisible to every client that came after — which is why an agent could
 /// `ctl open` a page and be told `no page "pg_000001"` one call later.
 ///
-/// Measured on dev, 2026-07-31, in `~/.yggterm/ychrome/journal.jsonl`:
+/// Measured on a headless host, 2026-07-31, in `~/.yggterm/ychrome/journal.jsonl`:
 /// **21 `daemon_start` against 13 `daemon_stop`**, including a burst of SIX
 /// starts with no stop between them (pids 2797950, 2801025, 2809309, 2814008,
 /// 2818486, 2883525 — the first two are the pair the bug was filed from), and
@@ -1078,7 +1078,7 @@ pub fn run() -> Result<()> {
 
     // ⛔ WITHOUT THIS, EVERY NON-GRACEFUL EXIT LEAKS AN X SERVER. `run()` reaps
     // the engine on its way out of the accept loop, but a `kill` never reaches
-    // that line — which is how 15 Xvfb came to be parented to init on dev.
+    // that line — which is how 15 Xvfb came to be parented to init on a headless host.
     // `ctrlc` runs this on its own thread rather than in signal context, so
     // taking the engine's mutex and writing the journal here is sound.
     if let Err(error) = ctrlc::set_handler(|| {
@@ -1593,7 +1593,7 @@ pub fn status() -> Result<Value> {
 // ⛔ `daemon restart` retires the daemon on the socket IT resolves, and nothing
 // else. A daemon bound under another `HOME` — a fixture root, an under-glass
 // sandbox, an old `$YGGTERM_HOME` — is invisible to it and therefore immortal.
-// Measured on dev 2026-08-08, immediately after a clean restart: THREE
+// Measured on a headless host 2026-08-08, immediately after a clean restart: THREE
 // `ychrome --daemon` processes, two of them on binaries deleted from disk, the
 // oldest up 153 h, each holding an Xvfb and a WebKit network process.
 //
@@ -2761,7 +2761,7 @@ mod tests {
     }
 
     // ── THE SINGLETON ───────────────────────────────────────────────────────
-    // Measured cost of not having it, on dev 2026-07-31: 21 `daemon_start`
+    // Measured cost of not having it, on a headless host 2026-07-31: 21 `daemon_start`
     // against 13 `daemon_stop`, six starts in a row with no stop, and 15 Xvfb
     // reparented to init. An agent's `ctl open` landed on a daemon that no
     // longer owned the socket, so the very next `ctl eval` said `no page`.

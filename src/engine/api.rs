@@ -467,14 +467,14 @@ fn route(verb: &str, request: &ParsedRequest) -> Reply {
         //
         // ⛔ THE VERB THE ENGINE'S OWN PREMISE NEEDED AND DID NOT HAVE. `ctl`
         // exists so agent browsing never touches the operator's machine
-        // (`agent-engine.md` §4), and the co-browse doctrine prefers dev for
+        // (`agent-engine.md` §4), and the co-browse doctrine prefers a headless host for
         // exactly that reason — but `server app web fill-card` needs a
-        // registered GUI client, which dev has none of. So the one class of
-        // task with the strongest reason to stay off his laptop, entering
-        // payment credentials, was the one class only his laptop could finish.
-        // It cost two runs in 24 h: an RTI fee that fell back to netbanking and
-        // died on a stale bank password, and an India Post booking driven end
-        // to end here and then handed to a second agent to pay Rs 23.
+        // registered GUI client, which a headless host has none of. So the one class of
+        // task with the strongest reason to stay off the operator's laptop, entering
+        // payment credentials, was the one class only that laptop could finish.
+        // It cost two runs in 24 h: a fee payment that fell back to net banking
+        // and died on a stale bank password, and a postal booking driven end
+        // to end here and then handed to a second agent to pay a small amount.
         //
         // The PAN never exists in this route. It is read by the vault agent,
         // embedded in the script by `sidebar::vault_card_fill_script`, and
@@ -1753,7 +1753,7 @@ struct ClickTarget {
 /// ## Why this is not `querySelector`
 ///
 /// `document.querySelector` returns the FIRST match and real pages carry hidden
-/// duplicates: IBKR's login page has six-plus `button[type=submit]`, five of
+/// duplicates: a brokerage login page has six-plus `button[type=submit]`, five of
 /// them dead, the live one third in document order. Clicking the first is a
 /// click into the void, and reporting `{"dispatched":3,"ok":true}` for it cost a
 /// reporting agent three wrong conclusions in one session, one of which blamed
@@ -2867,19 +2867,19 @@ mod tests {
         );
     }
 
-    // The jar parser is the payment lane's gatekeeper: it must keep the
+    // The jar parser is the payment path's gatekeeper: it must keep the
     // origin's cookies (HttpOnly included), drop other domains, drop expired
     // rows, and keep a 0-expiry row as a session cookie.
     #[test]
     fn netscape_jar_rows_filter_by_domain_and_expiry() {
         let jar = concat!(
             "# Netscape HTTP Cookie File\n",
-            "#HttpOnly_rtionline.gov.in\tFALSE\t/\tTRUE\t0\tPHPSESSID\tabc123\n",
-            ".rtionline.gov.in\tTRUE\t/rti\tFALSE\t4102444800\tpref\tone\n",
+            "#HttpOnly_portal.example.org\tFALSE\t/\tTRUE\t0\tPHPSESSID\tabc123\n",
+            ".portal.example.org\tTRUE\t/app\tFALSE\t4102444800\tpref\tone\n",
             "othersite.example\tFALSE\t/\tFALSE\t0\tstray\tno\n",
-            "rtionline.gov.in\tFALSE\t/\tFALSE\t1\texpired\tgone\n",
+            "portal.example.org\tFALSE\t/\tFALSE\t1\texpired\tgone\n",
         );
-        let specs = parse_netscape_jar(jar, "rtionline.gov.in", 1_000_000);
+        let specs = parse_netscape_jar(jar, "portal.example.org", 1_000_000);
         let names: Vec<&str> = specs.iter().map(|spec| spec.name.as_str()).collect();
         assert_eq!(names, ["PHPSESSID", "pref"]);
         assert!(specs[0].http_only && specs[0].secure);
@@ -2891,18 +2891,18 @@ mod tests {
     // the suffix trick a hand-rolled ends_with would fall for.
     #[test]
     fn cookie_domains_match_like_rfc6265() {
-        assert!(domain_matches("rtionline.gov.in", ".rtionline.gov.in"));
-        assert!(domain_matches("sub.rtionline.gov.in", "rtionline.gov.in"));
-        assert!(!domain_matches("rtionline.gov.in", "online.gov.in"));
-        assert!(!domain_matches("evilrtionline.gov.in", "rtionline.gov.in"));
+        assert!(domain_matches("portal.example.org", ".portal.example.org"));
+        assert!(domain_matches("sub.portal.example.org", "portal.example.org"));
+        assert!(!domain_matches("portal.example.org", "tal.example.org"));
+        assert!(!domain_matches("evilportal.example.org", "portal.example.org"));
     }
 
     // The origin's host comes from a real url parse, not a split.
     #[test]
     fn origin_hosts_parse_or_refuse() {
         assert_eq!(
-            origin_host("https://RTIonline.gov.in/request").as_deref(),
-            Some("rtionline.gov.in")
+            origin_host("https://Portal.Example.org/request").as_deref(),
+            Some("portal.example.org")
         );
         assert_eq!(
             origin_host("https://user@host.example:8443/x").as_deref(),
@@ -3423,8 +3423,8 @@ mod tests {
         );
         // ⛔ And its card twin, where the cost of getting this wrong is worse:
         // a login fill that lands on a parked page is retried, a card fill that
-        // does is a payment page the operator then has to redo by hand on his
-        // own laptop — the exact thing this verb exists to stop.
+        // does is a payment page the operator then has to redo by hand on a
+        // laptop — the exact thing this verb exists to stop.
         assert!(
             DRIVES_A_PAGE.contains(&"fill-card"),
             "fill-card targets a page_id; omitting it lets the governor park the page under it"

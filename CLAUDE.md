@@ -2,7 +2,7 @@
 
 **Read `.claude/skills/ychrome/SKILL.md` in full before touching anything here.**
 It is the fast path: repo map, the destructive-verb contract for the vault, the
-stale-agent trap, deploy across the 5-host fleet, verification recipes, and what
+stale-agent trap, deploy across multiple hosts, verification recipes, and what
 is still open. Then read `AGENTS.md` for the engineering contract.
 
 ## What this repo is
@@ -13,7 +13,7 @@ Two things sharing one rule:
   for libyggterm**: a program launched in a yggterm terminal takes over yggterm's
   GUI surfaces (viewport, sidebar panel, cwd-tree document, chooser).
 - **`ychrome-vault`** — a native Bitwarden/Vaultwarden client (crypto + agent +
-  CLI). It **replaced `rbw`**, purged fleet-wide 2026-07-09.
+  CLI). It **replaced `rbw`**, purged from all hosts 2026-07-09.
 
 **The rule:** an app owns its content, its crate, and its state. yggterm provides
 only a generic surface interface and persists none of an app's data. State is

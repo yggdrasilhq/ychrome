@@ -2,8 +2,8 @@
 
 Status: **BUILT 2026-07-18** (the daemon, the routing verb, the `/ping` command
 envelope, and `ychrome status` ship in `src/daemon.rs`; the GUI half shipped in
-yggterm a7534bca). Design agreed 2026-07-18 (four open calls settled with the
-owner: route-on-profile-match, vault agent stays a peer process, the command
+yggterm a7534bca). Design agreed 2026-07-18 (four open calls settled by
+review: route-on-profile-match, vault agent stays a peer process, the command
 envelope is a generic libyggterm primitive, the agent engine mounts inside this
 daemon). The vault agent PEER hop is now BUILT too (2026-07-18): the crate
 `ychrome-vault-proto` carries the crypto-free agent socket wire, and the daemon's
@@ -26,7 +26,7 @@ about.
 
 ## 1. Why these are one design, not two
 
-The campaign carried two remaining items: "daemon consolidation" and "the
+The plan carried two remaining items: "daemon consolidation" and "the
 routing verb `ychrome [--profile P] <url>`". They are the same item, because
 of a transport fact:
 
@@ -92,7 +92,7 @@ ychrome daemon        (one per host per user; auto-spawned; supervised
 | Control endpoint (schemas, actions, /policy /zoom /appearance /ping) | one server per `ychrome` process | the daemon, one per host |
 | Pane drafts (Add tab, search) | die with the invocation | survive client exit, die with daemon (journaled) |
 | Vault access from the pane | shell out to `ychrome-vault` CLI → agent socket | daemon speaks the agent socket directly via `ychrome-vault-proto` |
-| Routing ingress | none (the campaign's open problem) | registry + queue + ping-reply envelope |
+| Routing ingress | none (the plan's open problem) | registry + queue + ping-reply envelope |
 
 ## 3. The vault agent stays a peer process (BUILT 2026-07-18)
 
@@ -106,10 +106,10 @@ it, and the sidebar's per-op `Command::new("ychrome-vault")` shell-out is gone.
 Consequences:
 
 - The lean-build decision is not reopened; the browser still links no
-  crypto (campaign blocker a resolved).
+  crypto (blocker a resolved).
 - Keys never live in the web-facing daemon. **Browser deploys never
   re-lock the vault.** `stop-agent` is needed only when the vault binary
-  itself changes (campaign blocker b shrinks from "every consolidation
+  itself changes (blocker b shrinks from "every consolidation
   deploy" to "rare, schedule with the user").
 - The process boundary keeps bulk secret reads journal-visible at the
   agent socket, and Debian's yama ptrace default keeps the daemon from
@@ -326,7 +326,7 @@ remains the on-demand census.
 ## 7. The agent engine mounts here (settled)
 
 `docs/agent-engine.md` §3 is amended: no separate `engine.sock`/token/
-lifecycle. When that campaign runs (its Phase A gate is unchanged), the
+lifecycle. When that work runs (its Phase A gate is unchanged), the
 engine is a subsystem of THIS daemon: `/engine/*` on the daemon socket,
 one journal shared with routing and governor actions, and the session
 registry doubles as Phase F's promote-to-visible target list. The engine

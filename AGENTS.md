@@ -15,7 +15,7 @@ app's data.
   web context can instead store its jar on the rendering GUI host. Egress
   still follows the invoking host. Read the mode/owner matrix in
   `docs/architecture.md` before migrating or synchronizing data. Logical
-  fleet profile sharing is a new architecture target, not a current guarantee.
+  cross-host profile sharing is a new architecture target, not a current guarantee.
 - **No app chrome in yggterm.** If a change wants `RightPanelMode::Vault` or an
   ychrome icon inside `yggterm-shell`, it is in the wrong repo. Contribute the
   surface instead.

@@ -292,7 +292,7 @@ cannot pick a different element from the click.
 
 A payment form rendered inside a bank's `<iframe>` used to be unreachable: `eval` runs in the top
 document, `window.frames[0].document` throws `SecurityError` by design, and no verb took a frame.
-That stopped a live fee payment on 2026-08-06. `/frame` closes the gap, and its shape follows from
+That stopped a live fee payment. `/frame` closes the gap, and its shape follows from
 four measurements (`ychrome engine frames` and `ychrome engine worlds`):
 
 | Measured | Why the verb looks like this |
@@ -505,7 +505,7 @@ The four lists are four different outcomes, and the middle two used to be one si
 
 Test it on `tests/fixtures/fill-readback-harness.html` (case 3, and `?card=hostile` for the
 mismatched and absent cases), never on a real payment gateway. A real card payment is the card
-owner's decision, every time.
+holder's decision, every time.
 
 The verb exists because yggterm's `server app web fill-card` needs a registered yggterm window, and a
 headless server has none, so the one kind of task with the strongest reason to stay off a personal

@@ -92,7 +92,7 @@ enum Command {
     /// Print an item's current TOTP code — `rbw code` parity.
     ///
     /// Refuses on a host whose kernel says its clock is not disciplined: a
-    /// 30 s window tolerates one window of skew, and manin was 72 s out while
+    /// 30 s window tolerates one window of skew, and one host was 72 s out while
     /// minting confident, always-wrong codes. `--ignore-clock` waives that
     /// after you have read what is wrong; `ychrome-vault clock` shows it.
     #[command(alias = "code")]

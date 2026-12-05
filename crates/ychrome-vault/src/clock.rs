@@ -1,7 +1,7 @@
 //! Is this host's clock fit to mint a one-time code?
 //!
-//! ⛔ **The failure this module exists to end.** On 2026-07-31 manin's clock was
-//! **72 seconds slow**, and dev and a headless host are LXCs that share its `CLOCK_REALTIME`.
+//! ⛔ **The failure this module exists to end.** On 2026-07-31 a build host's clock was
+//! **72 seconds slow**, and the containers on that machine share its `CLOCK_REALTIME`.
 //! A TOTP window is 30 s and servers accept at most ±1 window, so
 //! `ychrome-vault totp` on those hosts emitted a code that was **always wrong**
 //! while looking perfectly well formed: six digits, stable within its window,
@@ -156,7 +156,7 @@ pub fn check(period_secs: u64) -> Result<ClockState, ClockUntrusted> {
 /// The policy, separated from the reading of it.
 ///
 /// Split so the verdict is testable on a host whose clock is FINE — which every
-/// host in this fleet now is, since manin was stepped. A rule that can only be
+/// host in this fleet now is, since that clock was stepped. A rule that can only be
 /// exercised by breaking the operator's clock is a rule nobody will ever
 /// exercise, and this one exists precisely because it went unnoticed for a day.
 pub fn judge(state: ClockState, period_secs: u64) -> Result<ClockState, ClockUntrusted> {

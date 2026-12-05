@@ -182,7 +182,7 @@ pub fn installed_vault_exe() -> Option<PathBuf> {
 ///
 /// `/proc/self/exe` gains a literal " (deleted)" suffix once the inode it names
 /// is unlinked, which is exactly what `sudo install` does to a running agent's
-/// binary — dev's 25-hour-old agent reports
+/// binary — a build host's 25-hour-old agent reports
 /// `/usr/local/bin/ychrome-vault (deleted)` right now. That path cannot be
 /// opened, so it is NOT a successor, and the resolver must fall through to PATH
 /// to find the replacement. It already did, by accident of this name

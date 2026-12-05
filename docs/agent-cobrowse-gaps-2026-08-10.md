@@ -1,12 +1,11 @@
 # Co-browse gaps found driving two Indian bank logins (2026-08-10)
 
-Found by **a peer campaign row** (the bank lane) driving `netbank.examplebank-a.example` and
-`netbank.examplebank-b.example` headless on `ychrome ctl` from **dev**. Both logins were reached to their
+Found while driving `netbank.examplebank-a.example` and
+`netbank.examplebank-b.example` headless on `ychrome ctl` from **a headless host**. Both logins were reached to their
 2FA step, so the engine did its job — these are the places where an instrument's **own success
 field disagreed with the page**.
 
-Site recipes are in lore: `netbank.examplebank-a.example` ·
-`netbank.examplebank-b.example`.
+Site recipes are kept in the site-notes store, one note per domain.
 
 ---
 
@@ -42,7 +41,7 @@ Independent page-side readback, same instant:
 
 **What it cost:** had I trusted `filled:"filled"` and clicked Login, Example Bank A would have received an
 empty password — **one consumed attempt on a bank that locks netbanking after repeated failures.**
-The owner's standing warning for this lane is *"the password is correct"*, so the natural next move
+The credential is known to be correct, so the natural next move
 after such a rejection is to doubt the credential or rotate it. This defect manufactures exactly
 the wrong diagnosis.
 
@@ -99,11 +98,11 @@ boolean that overstates.
 
 ---
 
-## D3 ⚠ `lore.py`'s private-data lock is ASYMMETRIC — it caught one identifier and passed another
+## D3 ⚠ The site-notes tool's private-data lock is ASYMMETRIC — it caught one identifier and passed another
 
 The lock is genuinely good and it stopped me: a 10-digit phone number in the Example Bank B body was refused
-with the right words (*"write 'the registered number'"*). **The same lock passed a 9-digit bank
-customer ID** in the Example Bank A body, which was written to a PUBLIC lore file and only removed because I
+with a rewrite suggestion. **The same lock passed a 9-digit bank
+customer ID** in the Example Bank A body, which was written to a PUBLIC notes file and only removed because I
 grepped for it by hand afterwards.
 
 **What it cost:** nothing this time, by luck. But the lock's existence is what makes an agent stop
@@ -120,7 +119,7 @@ everywhere: an absence has to describe its own boundary.
 ## D4 ⛔ A FAILED `ctl open` STILL LEAVES A LIVE PAGE — and the error is why nobody reaps it
 
 ```
-$ ychrome ctl open url=https://retail.examplebank-a.example/ profile=agent-fin-bank
+$ ychrome ctl open url=https://retail.examplebank-a.example/ profile=agent-bank
 {"error":"load of https://retail.examplebank-a.example/ failed: Error resolving \u201cretail.examplebank-a.example\u201d: Name or service not known","ok":false}
 ychrome: engine replied 502
 ```
@@ -129,7 +128,7 @@ No `page_id` is returned. But the page **was created and stayed `live`**:
 
 ```
 $ ychrome ctl pages     # much later, after closing the two pages I knew about
-{"page_id":"pg_000033","profile":"agent-fin-bank",
+{"page_id":"pg_000033","profile":"agent-bank",
  "url":"https://retail.examplebank-a.example/","state":"live","title":null}
 ```
 
@@ -139,7 +138,7 @@ leak is therefore invisible to the only party positioned to clean it, and it acc
 against `max_live` (12) until `ctl open` starts refusing with saturation. I only found mine because
 I counted pages on my own profile after closing both pages I knew about, and one remained.
 
-⚠ **This plausibly explains the pool pressure another lane is carrying.** At the start of this run
+⚠ **This plausibly explains the pool pressure another workload is carrying.** At the start of this run
 `ctl pool` reported `live 12/12, live_headroom: 0`, with **9 of 12 pages on one other profile —
 described as "one app with different cache-busters"**. A retried load against a URL that fails
 (or a cache-buster loop where some loads error) would leak exactly this way, one live page per
@@ -184,10 +183,10 @@ cover most cases without it.
 ## What worked and must not regress
 
 - `ctl open` / `wait until={"load":"finished"}` / `eval` / `input` drove both portals headless from
-  dev with no GUI host and no reveal. Both banks' credential steps were completed this way.
+  a headless host with no GUI host and no reveal. Both banks' credential steps were completed this way.
 - `input`'s `resolved[]` report (`matches`/`hittable`/`ambiguous`/`nth`) is genuinely good and is
   what let me address unlabelled styled-component buttons safely.
 - The `type` verb's `before`/`after`/`grew_by`/`want` fields are the honest part — keep them even if
   `landed` is reworked.
-- `lore.py`'s refusal-with-a-suggested-rewrite is the right shape for a lock. D3 is about coverage,
+- The site-notes tool's refusal-with-a-suggested-rewrite is the right shape for a lock. D3 is about coverage,
   not about the design.

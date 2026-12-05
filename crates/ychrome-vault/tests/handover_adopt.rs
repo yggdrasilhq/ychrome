@@ -110,7 +110,7 @@ struct Adopted {
 /// The ONLY kill path, because `std::process::Child` has no killing `Drop` and a
 /// panic between `start()` and `finish()` would otherwise leave a real agent
 /// running on a real socket. That is not hypothetical: an assertion failure in
-/// this file orphaned an agent for 1.8 hours on the dev box, holding its
+/// this file orphaned an agent for 1.8 hours on a build host, holding its
 /// listener and an inherited payload pipe.
 impl Drop for Adopted {
     fn drop(&mut self) {

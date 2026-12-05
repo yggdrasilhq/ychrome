@@ -20,7 +20,7 @@
 //!   The primary path was dead and the fallback was masking it.
 //! - **A bundled asset that was never installed at all.** The adblock ruleset
 //!   had to be copied to `~/.yggterm/web-adblock/rules.json` BY HAND. It had
-//!   been on the GUI host; it had never been on dev, where ad blocking was therefore
+//!   been on the GUI host; it had never been on the headless host, where ad blocking was therefore
 //!   silently off with no message anywhere.
 //!
 //! One rule covers both: **a bundled asset that is absent or superseded on this

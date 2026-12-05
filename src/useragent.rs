@@ -8,7 +8,7 @@
 //! User-Agent. A coherent unusual browser passes; an incoherent one is
 //! challenged forever. GNOME Web is this same WebKitGTK and passes every day.
 //!
-//! So a UA we invent is not a free lie. Measured on the engine plane, dev,
+//! So a UA we invent is not a free lie. Measured on the engine plane, a headless host,
 //! 2026-07-31, with the previous default (Safari on macOS):
 //!
 //! ```text
@@ -61,7 +61,7 @@
 //! An earlier revision of this file justified a dishonest default by a live
 //! measurement: claude.ai answered the engine UA with `403 {"error":{"type":
 //! "forbidden"}}` while serving a macOS-Safari UA. **That differential no longer
-//! reproduces.** From dev on 2026-07-31, all three UAs (engine, Safari-macOS,
+//! reproduces.** From a headless host on 2026-07-31, all three UAs (engine, Safari-macOS,
 //! Chrome-Linux) got the same `403 Request not allowed` from claude.ai's edge,
 //! and all three got `200` from brilliant.org. A curl probe cannot isolate the
 //! UA anyway — its TLS fingerprint is nothing like WebKit's — so the honest

@@ -2072,7 +2072,7 @@ mod tests {
                 id: "gt".to_string(),
                 item_type: 1,
                 name: enc("ygg.example"),
-                username: enc("avikalpa"),
+                username: enc("example-user"),
                 password: enc("hunter2"),
                 ..Default::default()
             },
@@ -2084,7 +2084,7 @@ mod tests {
                 id: "un".to_string(),
                 item_type: 1,
                 name: enc("idnumber.example"),
-                username: enc("111122223333"),
+                username: enc("user-0001"),
                 ..Default::default()
             },
             // A CARD: type 3, no login block, so it has no password at all —
@@ -2093,13 +2093,13 @@ mod tests {
             RawCipher {
                 id: "cc".to_string(),
                 item_type: 3,
-                name: enc("HDFC Regalia"),
+                name: enc("Zeta Rewards Card"),
                 raw: json!({
                     "id": "cc",
                     "type": 3,
                     "card": {
                         "brand": "Visa",
-                        "cardholderName": seal(&key_bytes, b"A KUNDU").to_string(),
+                        "cardholderName": seal(&key_bytes, b"A EXAMPLE").to_string(),
                         "number": seal(&key_bytes, FIXTURE_PAN.as_bytes()).to_string(),
                         "expMonth": seal(&key_bytes, b"11").to_string(),
                         "expYear": seal(&key_bytes, b"2029").to_string(),
@@ -2271,7 +2271,7 @@ mod tests {
         let state = synthetic_state();
 
         let got = dispatch(&json!({"op": "get", "name": "idnumber.example"}), &state).unwrap();
-        assert_eq!(got["entry"]["username"], "111122223333");
+        assert_eq!(got["entry"]["username"], "user-0001");
         assert!(got["entry"]["password"].is_null(), "{got}");
 
         // The one with a password is untouched by the relaxation.
@@ -2289,22 +2289,22 @@ mod tests {
         // `get` answers for a card now, with a NULL password rather than an
         // error, so a caller asking for another field is not turned away by a
         // fact about a field it never wanted. The LIST says why it has none.
-        let got = dispatch(&json!({"op": "get", "name": "HDFC"}), &state).unwrap();
+        let got = dispatch(&json!({"op": "get", "name": "Zeta"}), &state).unwrap();
         assert!(got["entry"]["password"].is_null(), "{got}");
         let list = dispatch(&json!({"op": "list"}), &state).unwrap();
         let card_row = list["items"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|item| item["name"] == "HDFC Regalia")
+            .find(|item| item["name"] == "Zeta Rewards Card")
             .unwrap()
             .clone();
         assert_eq!(card_row["item_type"], 3);
         assert_eq!(card_row["has_password"], false);
 
-        let response = dispatch(&json!({"op": "card", "name": "HDFC"}), &state).unwrap();
+        let response = dispatch(&json!({"op": "card", "name": "Zeta"}), &state).unwrap();
         assert_eq!(response["card"]["brand"], "Visa");
-        assert_eq!(response["card"]["cardholder"], "A KUNDU");
+        assert_eq!(response["card"]["cardholder"], "A EXAMPLE");
         assert_eq!(response["card"]["exp_month"], "11");
         assert_eq!(response["card"]["last4"], "4242");
         // THE property: the whole serialized reply carries neither the PAN nor
@@ -2315,7 +2315,7 @@ mod tests {
 
         // The injector's op is the only path to those, and it carries the whole
         // form so a fill needs one round trip.
-        let secret = dispatch(&json!({"op": "card-secret", "name": "HDFC"}), &state).unwrap();
+        let secret = dispatch(&json!({"op": "card-secret", "name": "Zeta"}), &state).unwrap();
         assert_eq!(secret["number"], FIXTURE_PAN);
         assert_eq!(secret["code"], FIXTURE_CVV);
         assert_eq!(secret["exp_year"], "2029");
@@ -2339,7 +2339,7 @@ mod tests {
         let dir = temp_dir("card-locked");
         let state = test_state(VaultManager::load(&dir), dir.clone());
 
-        let refusal = dispatch(&json!({"op": "card-secret", "name": "HDFC"}), &state)
+        let refusal = dispatch(&json!({"op": "card-secret", "name": "Zeta"}), &state)
             .unwrap_err()
             .to_string();
         assert!(refusal.contains("locked"), "{refusal}");
@@ -2364,7 +2364,7 @@ mod tests {
         // no plane check. If a gate is ever reintroduced here, this is the
         // assertion that must be argued with first.
         let unlocked = synthetic_state_tagged("card-unlocked");
-        let secret = dispatch(&json!({"op": "card-secret", "name": "HDFC"}), &unlocked).unwrap();
+        let secret = dispatch(&json!({"op": "card-secret", "name": "Zeta"}), &unlocked).unwrap();
         assert_eq!(secret["number"], FIXTURE_PAN);
         assert_eq!(secret["code"], FIXTURE_CVV);
 
@@ -2387,7 +2387,7 @@ mod tests {
         let secret = dispatch(
             &json!({
                 "op": "card-secret",
-                "name": "HDFC",
+                "name": "Zeta",
                 "host": "checkout.example.com",
                 "client": "yggterm web fill-card",
             }),
@@ -2410,7 +2410,7 @@ mod tests {
         // The RESOLVED item, not the abbreviation the caller typed — a trail
         // that recorded the query rather than the answer could not tell you
         // afterwards which card was spent.
-        assert_eq!(line["item"], "HDFC Regalia");
+        assert_eq!(line["item"], "Zeta Rewards Card");
         assert_eq!(line["host"], "checkout.example.com");
         assert_eq!(line["client"], "yggterm web fill-card");
         let fields: Vec<&str> = line["fields"]
@@ -2430,7 +2430,7 @@ mod tests {
 
         // A second release APPENDS. A trail that overwrote itself would answer
         // "was this card used tonight" with only the last answer.
-        dispatch(&json!({"op": "card-secret", "name": "HDFC"}), &state).unwrap();
+        dispatch(&json!({"op": "card-secret", "name": "Zeta"}), &state).unwrap();
         let text = std::fs::read_to_string(&log).unwrap();
         assert_eq!(text.lines().count(), 2, "{text}");
         // A caller that named neither host nor client is recorded as having
@@ -2475,7 +2475,7 @@ mod tests {
             fido2: vec![RawFido2Credential {
                 credential_id: enc("cred-real"),
                 rp_id: enc("dash.cloudflare.com"),
-                user_name: enc("avikalpa"),
+                user_name: enc("example-user"),
                 counter: enc("0"),
                 key_value: enc(&key_value_b64),
                 ..Default::default()
@@ -2503,7 +2503,7 @@ mod tests {
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0]["item_id"], "pk");
         assert_eq!(matches[0]["credential_id"], "cred-real");
-        assert_eq!(matches[0]["user_name"], "avikalpa");
+        assert_eq!(matches[0]["user_name"], "example-user");
         assert!(!resolved.to_string().contains(&key_value_b64));
 
         // Assert: a real clientDataHash in, a verifiable assertion out.

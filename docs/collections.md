@@ -1,9 +1,8 @@
 # Collections — organising history into things worth keeping
 
-> **Spec of record, 2026-08-01.** The user's last named UX gap: *"I want the
-> history picker 'extension' in our ychrome to be a bit better though with a
-> collections system … I like our single page history timeline view. But I need
-> the session collection mechanism too as an organization mechanism."*
+> **Spec of record, 2026-08-01.** The last named UX gap: the history picker
+> 'extension' should gain a collections system, keeping the single-page history
+> timeline view, with a session-collection mechanism as an organisation mechanism.
 
 ## What exists today, and what stays
 
@@ -32,9 +31,8 @@ of this project runs on: one owner per concept.
 
 ## The file format — Markdown with frontmatter, and that is load-bearing
 
-The user asked for collections that are *"richer with frontmatter texts and
-ychrome automation to be touched and shaped by you"*. That single sentence
-decides the format. A collection is **a Markdown file**:
+The requirement is collections that are richer, with frontmatter text, and that
+ychrome automation can touch and shape. That decides the format. A collection is **a Markdown file**:
 
 ```markdown
 ---
@@ -84,8 +82,7 @@ must never lose a link because we could not parse a line.**
 ~/.yggterm/web-profiles/<profile>/collections/<id>.md
 ```
 
-Per profile, because the user's stated goal is *"organisation by profiles and
-sessions and folders"* — profile is the top axis and it already is for history,
+Per profile, because the stated goal is organisation by profiles, sessions and folders — profile is the top axis and it already is for history,
 cookies and zoom. An import from another browser lands in the profile the user
 chose, and records where it came from in `imported_from`.
 
@@ -133,8 +130,8 @@ where an agent would be tempted to break it.
 
 ## Import — the actual goal
 
-The user wants *"all my history from all my browsers (chromium based brave,
-vivaldi, chromium, google chrome, helium) and firefox based profiles"*.
+The goal is importing all history from every installed browser (Chromium-based
+browsers such as Brave, Vivaldi, Chromium, Google Chrome, and Firefox-based profiles).
 
 **`rusqlite` is already a workspace dependency** (bundled), so this is in-process
 reading, not a shell-out to `sqlite3`.
@@ -172,8 +169,7 @@ reaches every other yggterm verb rather than growing a second store.
 
 ## Verbs (agent plane)
 
-Every one of these is how an agent shapes a collection, which the user asked for
-by name:
+Every one of these is how an agent shapes a collection, which is a stated requirement:
 
 ```
 ychrome collection list [--profile <p>] [--json]

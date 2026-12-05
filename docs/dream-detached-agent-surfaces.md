@@ -1,17 +1,15 @@
 # Dream: an agent surface the operator never sees
 
 **Field report from a headless host, 2026-07-31.** Written for the agent finishing the ychrome
-work on dev. It is deliberately organised as *established / unresolved / how to
+work on a headless host. It is deliberately organised as *established / unresolved / how to
 settle it*, because this investigation produced two confident wrong answers
 before it produced a useful one, and the wrongness is the most transferable part.
 
 Normative rule this serves: `yggterm/docs/agent-surface-attachment.md`.
-User's ask, verbatim:
-
-> *"The shadow sessions of agents need not connect to yggterm client GUI. This is
-> already true for yRDP but I want it to be true for all libyggterm apps in
-> general including ychrome… for many work it simply pollutes my Live sessions.
-> Sometimes I do need to co-browse. For that attach is necessary."*
+Requirement: the shadow sessions of agents need not connect to the yggterm client
+GUI. This is already true for the remote-desktop surface and should be true for all
+libyggterm apps in general, including ychrome, because attaching pollutes the
+live-session list. Sometimes co-browsing is wanted, and then attach is necessary.
 
 ---
 
@@ -21,15 +19,15 @@ Today there are two shapes, chosen by whether `YGGTERM_SESSION_ID` is set:
 **standalone window**, or **take the calling session's viewport**. The shape an
 agent wants is neither.
 
-And note the trap the operator caught live: **`--no-activate` is not
+And note the trap caught live: **`--no-activate` is not
 detachment.** Spawning a session with `--no-activate` and anchoring a surface in
 it keeps their *viewport* untouched — but a **row still appears in their session
 list** for the life of the work. Two pollutions; only the first is solved.
 
-> *"Btw, this ychrome still attached to yggterm GUI. No issues, and it attached
-> in the bg not whooping my viewport. Just saying — shadow sessions may not
-> always need to attach to the GUI if you are going to run it yourself anyway and
-> have no reason to populate the yggterm Live session space."*
+Observed: a ychrome surface still attached to the yggterm GUI, in the background and
+without taking over the viewport. Shadow sessions need not always attach to the GUI
+when the agent runs the browser itself and has no reason to populate the live-session
+list.
 
 **The test is not "did the viewport move" but "does a row exist the human did not
 ask for."**
@@ -93,7 +91,7 @@ to remove, reintroduced by building the feature wrong.
 **Answered with a page-side readback on 2026-07-31, after two wrong answers.**
 
 The control that settled it needed no credentials and no page of my own: any real
-site with a button. On the Binance login page, on a surface **never revealed**:
+site with a button. On a brokerage login page, on a surface **never revealed**:
 
 ```
 document.visibilityState : "hidden"
@@ -168,17 +166,16 @@ an agent that cannot build a control writes documents like my first two.
 
 ---
 
-## 6. Related open item: IBKR could not be logged in
+## 6. Related open item: a brokerage login could not be driven
 
-Attempted as the driving use case (rotate the IBKR **paper** password, per the
+Attempted as the driving use case (rotate a paper-trading account's password, per a
 paper-only authority boundary). Reached the login form on a detached surface,
 filled it, clicked — and the page never moved. **No credential was changed and
 the paper-account reset was never attempted.**
 
-Whether that is IBKR's anti-automation or our injection not landing is exactly
+Whether that is the site's anti-automation or our injection not landing is exactly
 the unresolved question in §4, which is why §5 matters before any more time goes
-into the site. Site lore: `.claude/skills/ychrome-site-lore/lore/interactivebrokers.co.in.md`
-(two entries, the second retracting the first's mechanism).
+into the site. Site notes: two entries, the second retracting the first's mechanism.
 
 ---
 

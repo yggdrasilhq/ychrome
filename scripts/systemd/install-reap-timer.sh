@@ -6,9 +6,9 @@
 # (~/.yggterm/ychrome/daemon.sock), auto-spawned by the first client and
 # supervised by its clients — so a daemon whose clients all die, or whose
 # binary was replaced on disk, survives as a zombie until a human notices.
-# Measured: dev 2026-08-08 (three daemons, two on deleted binaries) and again
+# Measured: a build host 2026-08-08 (three daemons, two on deleted binaries) and again
 # 2026-09-07 (an under-glass sandbox daemon serving deleted code for 16 days;
-# an oc default-root daemon stale for 8 days). The census verbs
+# a default-root daemon on a second host stale for 8 days). The census verbs
 # (`daemon list`, `daemon reap`) are safe by construction but manual-only —
 # and a manual-only cleanup of a recurring leak is a leak.
 #

@@ -21,7 +21,7 @@ pub const CLICK_PIN_KEY: &str = "__ychromeClickPin";
 /// ones, and pin that pool for the phases that follow.
 ///
 /// ⛔ **`document.querySelector` returning the first match is the bug this
-/// exists to end.** Real pages carry hidden duplicates — IBKR's login page has
+/// exists to end.** Real pages carry hidden duplicates — a brokerage login page has
 /// six-plus `button[type=submit]`, five of them dead, the live one third in
 /// document order — so "the first match" and "the thing a human would click"
 /// are routinely different elements, and dispatching at the first one is a

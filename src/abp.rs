@@ -10,7 +10,7 @@
 //! # What WebKit actually accepts (measured, not remembered)
 //!
 //! Every constraint below was measured against the installed engine
-//! (WebKitGTK **2.52.5** on both dev and the GUI host) by compiling probe rulesets
+//! (WebKitGTK **2.52.5** on both the headless host and the GUI host) by compiling probe rulesets
 //! through `WebKitUserContentFilterStore`. The numbers are in
 //! `docs/adblock.md`; the ones that shape this code:
 //!
