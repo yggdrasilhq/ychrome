@@ -1,12 +1,6 @@
 # Ad blocking, cosmetic filtering and the annoyance scripts
 
-ychrome blocks ads, trackers and cookie banners by compiling public filter lists into WebKit's
-built-in content blocker, and handles the rest with a few bundled scripts. This page is for anyone
-who wants to know what is blocked and why, needs to regenerate the ruleset, or is changing the
-converter or the scripts. It covers what WebKit's blocker will and will not accept, which lists are
-used, what the conversion produces and drops, the script-based half of filtering, how each machine
-keeps its copy current, the YouTube, cookie-banner and SponsorBlock scripts, the commands, and what
-has been proven.
+WebKit has a fast built-in content blocker and a strict appetite: it accepts a JSON rule format that cannot express half of what an EasyList-style filter says. ychrome compiles public filter lists into that format, drops what WebKit will not take, and catches the rest with a few bundled scripts (YouTube, cookie banners, SponsorBlock). Below: what is blocked and why, which lists feed it, what the conversion keeps and loses, how each machine keeps its copy current, how to regenerate the ruleset, and what has actually been proven.
 
 ## Two mechanisms, one owner each
 

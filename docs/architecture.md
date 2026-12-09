@@ -1,9 +1,6 @@
 # How ychrome is put together
 
-This page is for contributors and for anyone who needs to know where ychrome's work actually
-happens: which process renders a page, which machine a page's network traffic leaves from, and
-which component owns each piece of state. After reading it you should be able to tell, for any
-change, which side it belongs on and which machine it affects.
+The one question every ychrome change has to answer is: which machine? A page is rendered by one process, its network traffic leaves from one host, and every piece of state has exactly one owner, and none of those is necessarily the machine whose screen you are looking at. Get that right and the rest of a change usually follows.
 
 ## Two modes in one binary
 

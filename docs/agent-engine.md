@@ -1,10 +1,6 @@
 # Headless browsing for scripts and agents: the ychrome engine
 
-The ychrome engine is a browser with no window, run by the ychrome daemon on each machine, that
-scripts and AI agents drive through a small JSON API. This page is for anyone writing such a
-script or changing the engine. It explains what the engine is for and what it runs on, how to drive
-it from the command line, the full API, how it keeps hundreds of pages within a memory budget, its
-security model, how each part was proven, and the design decisions behind it.
+An agent that needs a web page usually gets a fresh headless Chromium, no logins and a memory bill per tab. The ychrome engine is a windowless browser run by the ychrome daemon on each machine, driven through a small JSON API, sharing the same profiles you browse with, and keeping hundreds of pages inside a memory budget. Below: what it runs on, driving it from the command line, the full API, the budget, the security model, how each part was proven, and the decisions behind it.
 
 Phases A to E of the plan are built and proven (approved 2026-07-13, delivered 2026-07-31). You can
 rerun every proof yourself; see [Checking it yourself](#checking-it-yourself). Showing an engine

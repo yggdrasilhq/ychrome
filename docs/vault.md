@@ -1,11 +1,6 @@
 # The password vault: ychrome's native Bitwarden and Vaultwarden client
 
-ychrome carries its own client for Bitwarden-compatible password vaults, including self-hosted
-Vaultwarden servers. This page is for anyone who uses that vault from the command line or the
-sidebar, and for contributors changing it. It covers setting it up, the background agent that
-holds the unlocked vault, how a page host is matched to a login, the command line, cards, reading
-stored values in the sidebar, writing and deleting items, passkeys, how it compares with other
-clients, and what has and has not been proven against a real server.
+ychrome carries its own client for Bitwarden-compatible vaults, including self-hosted Vaultwarden, so autofill and one-time codes come from the same vault on every machine without a browser extension. Below: setup, the background agent that holds the unlocked vault, how a page host is matched to a login, the command line, cards, reading values in the sidebar, writing and deleting items, passkeys, how it compares with other clients, and exactly what has and has not been proven against a real server.
 
 The vault is not a wrapper around `rbw` (which it replaced) and not a feature of the terminal
 that hosts ychrome. A libyggterm app owns its capabilities, its crate and its state. Everything

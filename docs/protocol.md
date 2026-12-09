@@ -1,11 +1,6 @@
 # The surface protocol: how ychrome talks to yggterm
 
-This page describes, from the app's side, the contract between ychrome and the yggterm window
-that displays it: how a program announces a web surface, keeps it alive and closes it, how it adds
-panes to the sidebar, how the window talks back to it, and the security rules on that channel. It
-is written for contributors to ychrome and for authors of other libyggterm apps. The
-authoritative copy of the contract lives in the yggterm repository at `docs/web-surfaces.md`;
-this page is version 0, as shipped in yggterm 2.9.53 and extended since.
+A program in a terminal cannot draw a web page; it can only ask the window to. This is that conversation, seen from the app's side: how ychrome announces a web surface, keeps it alive and closes it, adds panes to the sidebar, hears back from the window, and the security rules on the channel. It matters to anyone writing another libyggterm app too. The authoritative copy lives in yggterm at `docs/web-surfaces.md`; this is version 0, as shipped in yggterm 2.9.53 and extended since.
 
 An earlier draft proposed a remote-procedure-call channel over the daemon's socket. It was
 replaced: the terminal's own byte stream is the transport.

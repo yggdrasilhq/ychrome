@@ -1,11 +1,6 @@
 # Using ychrome: opening pages, profiles and the command line
 
-This page is for anyone who has installed ychrome and wants to use it day to day. It explains
-how the place you type the command decides which machine an address points to, how ychrome
-behaves inside and outside yggterm, how profiles keep separate logins apart, and which other
-commands the `ychrome` binary carries. The reasoning behind the design is in
-[Why ychrome exists](product.md), and the moving parts are in [How ychrome is put
-together](architecture.md).
+Day to day, ychrome has one rule worth learning: the place you type the command decides which machine an address points to. Everything else (how it behaves inside and outside yggterm, profiles that keep logins apart, the other commands the binary carries) follows from that. The reasoning is in [Why ychrome exists](product.md), the moving parts in [How ychrome is put together](architecture.md).
 
 ## The idea: the address resolves where you typed it
 

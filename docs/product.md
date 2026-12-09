@@ -1,8 +1,6 @@
 # Why ychrome exists and what it will not try to be
 
-This page explains the two problems ychrome was built to solve, why it is deliberately the
-smallest possible app on libyggterm, and what it leaves out on purpose. Read it before proposing
-a feature, because most of the obvious features are on the list of things it will not do.
+ychrome exists for two problems and deliberately stays the smallest possible app on libyggterm. Most of the obvious features are on the list of things it will not do, so read this before proposing one.
 
 ## Two problems, one design
 

@@ -1,9 +1,7 @@
 # ychrome documentation
 
-These pages cover using ychrome, the small browser that opens pages from whichever machine your
-yggterm terminal is on, and its password vault and headless engine; how it works with yggterm
-underneath; and the design notes contributors need. If you have not used ychrome before, start with
-the project [README](../README.md) and then [Using ychrome](usage.md).
+New here? Read the project [README](../README.md), then [Using ychrome](usage.md). The one idea to
+carry in: the place you type `ychrome` decides which machine an address points to.
 
 ## Using it
 
@@ -42,11 +40,12 @@ the project [README](../README.md) and then [Using ychrome](usage.md).
 - [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md): attribution for the filter lists and other
   third-party material.
 
-## Project notes (internal)
+## Working notes
 
-These are working notes kept by the people and agents building ychrome. They are dated, written
-for whoever picks up the work next, and not polished for readers; treat them as records, not
-guides.
+<details>
+<summary>Bug queue, open decisions and dated investigations</summary>
+
+Dated records written for whoever picks up the work next, not guides.
 
 - [pending-bugs.md](pending-bugs.md): the one list of open bugs (`docs/pending-bugs.md`).
 - [pending-decisions.md](pending-decisions.md): design questions waiting for a decision.
@@ -58,3 +57,5 @@ guides.
   into a payment frame on another origin.
 - [dream-detached-agent-surfaces.md](dream-detached-agent-surfaces.md): an investigation into agent
   surfaces nobody is watching.
+
+</details>
