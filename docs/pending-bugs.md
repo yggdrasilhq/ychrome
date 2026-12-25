@@ -314,6 +314,8 @@ the two planes using different grammars for the same concept is a trap worth one
 
 ## ⛔⛔ `ctl fill` WRITES THE SECRET INTO A HIDDEN DECOY INPUT AND THEN VERIFIES THE DECOY
 
+**Status:** OPEN
+
 Measured on a live bank login (`netbank.examplebank-a.example`), which sandwiches the real password box
 between two `display:none` `autocomplete="new-password"` honeypots. `/fill` takes the first
 `input[type=password]`, writes there, and answers `{"filled":"filled","ok":true}` with its own
@@ -465,6 +467,8 @@ shape whose end coordinates differ from its start.
 
 ## ⛔ A BATCHED `ctl input` LOSES AND REORDERS EVENTS, AND REPORTS SUCCESS
 
+**Status:** OPEN
+
 **Reported 2026-08-13** while driving a vendor exam
 console's on-screen calculator. **Same family as the rAF drag entry above, but a
 different verb and a different surface** — this one needs no canvas and no
@@ -487,6 +491,8 @@ increase the count until it diverges.
 round-trips instead of 1.
 
 ## ⭐ `ctl console` IS THE CAUSE-NAMING VERB AND IT READS LIKE A CAPTURE UTILITY
+
+**Status:** OPEN
 
 **Reported 2026-08-13 by an agent that wrote three wrong causal stories with this
 command one call away, across a long session of diagnosing broken pages, and
@@ -1170,6 +1176,8 @@ agents to ignore red, which is worse than the flake.
 ---
 
 ## `ychrome --help` does not mention `ctl` — the agent surface is undiscoverable (2026-08-20)
+
+**Status:** OPEN
 
 **Seen:** `ychrome ctl --help` works and is the entire agent-facing control surface, but
 top-level `ychrome --help` lists only the viewport options and never names the `ctl`
