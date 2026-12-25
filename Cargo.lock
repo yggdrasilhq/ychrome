@@ -4148,7 +4148,7 @@ dependencies = [
 
 [[package]]
 name = "ychrome"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "base64",
@@ -4176,7 +4176,7 @@ dependencies = [
 
 [[package]]
 name = "ychrome-vault"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "aes",
  "anyhow",
@@ -4206,7 +4206,7 @@ dependencies = [
 
 [[package]]
 name = "ychrome-vault-proto"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "dirs 5.0.1",

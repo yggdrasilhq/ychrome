@@ -1,6 +1,6 @@
 {
   "name": "@ygghq/ychrome",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "ychrome - the yggdrasilhq build, delivered by ynpm",
   "bin": {
     "ychrome": "bin/ychrome",
@@ -11,8 +11,8 @@
     "finalize.mjs"
   ],
   "optionalDependencies": {
-    "@ygghq/ychrome-linux-x64": "0.2.2",
-    "@ygghq/ychrome-linux-arm64": "0.2.2"
+    "@ygghq/ychrome-linux-x64": "0.2.3",
+    "@ygghq/ychrome-linux-arm64": "0.2.3"
   },
   "scripts": {
     "postinstall": "node ./finalize.mjs"
