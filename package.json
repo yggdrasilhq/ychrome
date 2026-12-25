@@ -18,7 +18,7 @@
     "postinstall": "node ./finalize.mjs"
   },
   "ynpm": {
-    "build": "cargo build --release --bin ychrome --bin ychrome-vault",
+    "build": "cargo build --release -p ychrome --bin ychrome -p ychrome-vault --bin ychrome-vault",
     "bins": {
       "ychrome": "target/release/ychrome",
       "ychrome-vault": "target/release/ychrome-vault"
