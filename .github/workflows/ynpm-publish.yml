@@ -10,6 +10,17 @@ permissions:
   id-token: write
 
 jobs:
+  # Reports only, beside the publish jobs and never in front of them. Remove it
+  # if publishing moves to trusted publishing, which has no token to lapse.
+  token-expiry:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Warn when the publish token is close to expiry
+        env:
+          NPM_TOKEN_EXPIRES: ${{ vars.NPM_TOKEN_EXPIRES }}
+        run: bash scripts/check-publish-token-expiry.sh
+
   build:
     strategy:
       fail-fast: false
