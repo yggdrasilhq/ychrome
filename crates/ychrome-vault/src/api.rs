@@ -82,7 +82,17 @@ pub struct Client {
 impl Client {
     pub fn new(base_url: &str) -> Result<Self, ApiError> {
         let base = base_url.trim().trim_end_matches('/').to_string();
+        // Vaultwarden requires a truthful client version on the identity
+        // grant so it can reject clients that do not support an account's
+        // encryption format. Never advertise a newer Bitwarden version or
+        // bypass that guard: this is the actual crate's semver.
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(
+            reqwest::header::HeaderName::from_static("bitwarden-client-version"),
+            reqwest::header::HeaderValue::from_static(env!("CARGO_PKG_VERSION")),
+        );
         let http = reqwest::blocking::Client::builder()
+            .default_headers(headers)
             .timeout(Duration::from_secs(30))
             .user_agent("yggterm-vault")
             .build()
@@ -575,6 +585,44 @@ fn get_array<'a>(value: &'a Value, key: &str) -> Vec<&'a Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn identity_grants_advertise_actual_client_version() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let mut reader = BufReader::new(&stream);
+                let mut request = String::new();
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                        break;
+                    }
+                    request.push_str(&line.to_ascii_lowercase());
+                }
+                assert!(request.starts_with("post /identity/connect/token "));
+                assert!(request.lines().any(|line| line
+                    == format!("bitwarden-client-version: {}", env!("CARGO_PKG_VERSION"))));
+                let body = r#"{"error":"invalid_client_version"}"#;
+                write!(stream, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
+            }
+        });
+        let client = Client::new(&format!("http://{address}")).unwrap();
+        assert!(
+            client
+                .token("test@example.invalid", "synthetic-hash", "test-device")
+                .is_err()
+        );
+        assert!(client.refresh("synthetic-refresh").is_err());
+        server.join().unwrap();
+    }
 
     #[test]
     fn case_insensitive_navigation() {
