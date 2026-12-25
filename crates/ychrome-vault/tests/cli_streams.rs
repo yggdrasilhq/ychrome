@@ -13,11 +13,12 @@
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 /// A fake agent on `dir/agent.sock` that answers every request with the same
 /// line. Detached: the listener lives as long as the test binary, which is the
 /// simplest thing that cannot race the CLI's connect.
-fn fake_agent(dir: &Path, reply: String) {
+fn fake_agent(dir: &Path, reply: String, seen: Arc<Mutex<String>>) {
     let listener = UnixListener::bind(dir.join("agent.sock")).unwrap();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
@@ -28,6 +29,7 @@ fn fake_agent(dir: &Path, reply: String) {
             if reader.read_line(&mut line).unwrap_or(0) == 0 {
                 continue;
             }
+            seen.lock().unwrap().push_str(&line);
             let mut writer = stream;
             writeln!(writer, "{reply}").ok();
             writer.flush().ok();
@@ -43,13 +45,19 @@ struct Run {
 
 /// Run the real `ychrome-vault` against a fake agent that answers `reply`.
 fn run(tag: &str, reply: &str, args: &[&str]) -> Run {
+    run_recording(tag, reply, args).0
+}
+
+/// [`run`], also returning what the CLI asked the agent.
+fn run_recording(tag: &str, reply: &str, args: &[&str]) -> (Run, String) {
     let dir: PathBuf = std::env::temp_dir().join(format!(
         "ychrome-vault-cli-test-{tag}-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).unwrap();
-    fake_agent(&dir, reply.to_string());
+    let seen = Arc::new(Mutex::new(String::new()));
+    fake_agent(&dir, reply.to_string(), seen.clone());
 
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_ychrome-vault"))
         .arg("--dir")
@@ -57,11 +65,13 @@ fn run(tag: &str, reply: &str, args: &[&str]) -> Run {
         .args(args)
         .output()
         .expect("the CLI binary runs");
-    Run {
+    let run = Run {
         code: output.status.code(),
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-    }
+    };
+    let asked = seen.lock().unwrap().clone();
+    (run, asked)
 }
 
 // THE bug: `get ITEM --field username` on an item that has a password but no
@@ -239,4 +249,51 @@ fn an_agent_error_stays_on_stderr_with_a_non_zero_exit() {
     assert_eq!(out.code, Some(1));
     assert_eq!(out.stdout, "", "an error must never reach stdout");
     assert!(out.stderr.contains("has no password"), "{}", out.stderr);
+}
+
+// An id selects the item alone. The request must not carry a name as well: an
+// agent too old to know ids would resolve the name and answer about a different
+// item.
+#[test]
+fn an_id_is_sent_without_a_name() {
+    for (tag, args) in [
+        ("id-get", ["get", "--id", "abc"]),
+        ("id-fields", ["fields", "--id", "abc"]),
+    ] {
+        let (out, request) = run_recording(
+            tag,
+            r#"{"ok":true,"entry":{"password":"p"},"fields":[]}"#,
+            &args,
+        );
+        assert_eq!(out.code, Some(0), "stderr: {}", out.stderr);
+        assert!(request.contains(r#""id":"abc""#), "{request}");
+        assert!(!request.contains("name"), "{request}");
+        assert!(!request.contains("user"), "{request}");
+    }
+}
+
+#[test]
+fn an_agent_too_old_for_ids_is_named_with_its_remedy() {
+    let out = run(
+        "id-old-agent",
+        r#"{"ok":false,"error":"get needs a name"}"#,
+        &["get", "--id", "abc"],
+    );
+    assert_eq!(out.code, Some(1));
+    assert_eq!(out.stdout, "");
+    assert!(out.stderr.contains("handover"), "{}", out.stderr);
+}
+
+#[test]
+fn a_name_and_an_id_together_or_neither_are_refused() {
+    for (tag, args) in [
+        ("id-and-name", &["get", "x", "--id", "abc"][..]),
+        ("no-selector", &["get"][..]),
+        ("fields-no-selector", &["fields"][..]),
+        ("empty-id", &["get", "--id", ""][..]),
+    ] {
+        let out = run(tag, r#"{"ok":true}"#, args);
+        assert_eq!(out.code, Some(2), "{tag}: {}", out.stderr);
+        assert_eq!(out.stdout, "", "{tag}");
+    }
 }

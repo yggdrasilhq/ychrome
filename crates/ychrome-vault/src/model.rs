@@ -1679,6 +1679,19 @@ impl Vault {
         key.decrypt_to_string(enc).ok()
     }
 
+    /// `(revisionDate, creationDate)` as the record states them. Plaintext in
+    /// the sync record, so reading them decrypts nothing: an ambiguity refusal
+    /// uses them to tell apart items that share a name and a username.
+    pub fn dates(&self, id: &str) -> (Option<String>, Option<String>) {
+        let raw = self.find(id).and_then(|cipher| cipher.raw.as_object());
+        let plain = |key: &str| {
+            raw.and_then(|raw| get_ci(raw, key))
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_string)
+        };
+        (plain("revisionDate"), plain("creationDate"))
+    }
+
     /// Everything a detail view needs about one item, and nothing secret.
     ///
     /// ONE read for a whole page. The alternative — the pane asking `list`,
@@ -1694,11 +1707,7 @@ impl Vault {
         let cipher = self.find(id)?;
         let item = self.items_from(std::slice::from_ref(cipher)).pop()?;
         let raw = cipher.raw.as_object();
-        let plain = |key: &str| {
-            raw.and_then(|raw| get_ci(raw, key))
-                .and_then(serde_json::Value::as_str)
-                .map(str::to_string)
-        };
+        let (revised, created) = self.dates(id);
         // `passwordRevisionDate` lives INSIDE the login object, unlike the two
         // dates the server keeps at the top level.
         let password_revised = raw
@@ -1716,8 +1725,8 @@ impl Vault {
                 .filter(|name| !name.is_empty())
                 .collect(),
             passkeys: self.passkeys(id),
-            created: plain("creationDate"),
-            revised: plain("revisionDate"),
+            created,
+            revised,
             password_revised,
             archived_date: cipher.archived_date.clone(),
             password_history: self

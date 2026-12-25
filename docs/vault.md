@@ -228,6 +228,7 @@ read -rs PW; echo "$PW" | ychrome-vault unlock   # once
 ychrome-vault get github.com                     # password on stdout
 ychrome-vault get github.com --field username    # or totp, totp-secret, notes
 ychrome-vault fields github.com                  # custom fields, name<TAB>value
+ychrome-vault get --id ID                        # one item of several with the same name
 ychrome-vault totp github.com                    # 6-digit code (refuses on a bad clock)
 ychrome-vault clock                              # what the kernel says about this machine's clock
 ychrome-vault passkeys github.com                # rpId<TAB>user<TAB>credId<TAB>created
@@ -268,6 +269,23 @@ always-wrong codes. `--ignore-clock` overrides the refusal once you have read wh
 `RMS offset`, which reported perfect tracking on that machine; `timedatectl`'s
 `System clock synchronized:` line and `chronyc tracking`'s `System time :` line told the truth, and
 `clock` reads the same kernel state they do.
+
+### Two items with the same name
+
+A vault can hold several items with the same name and username, and then no
+name selects any of them. `get` and `fields` take `--id ID` instead, which
+names exactly one item and may not be combined with a name or username. It
+works with every `--field`.
+
+The refusal for an ambiguous name lists each candidate's id, name, username,
+folder, and the record's modified and created dates, newest first and never a
+value. Those dates are plaintext in the sync record, so building the list
+decrypts no secret. It shows 20 candidates and points at `list NAME --json`,
+which carries every id, when there are more.
+
+An agent that predates ids refuses a request by id, because the request carries
+no name, and the command line says to run `ychrome-vault handover`. `edit`,
+`rm` and the other verbs still select by name and username only.
 
 ### A missing field is not an empty one
 
@@ -829,6 +847,9 @@ have, partial, gap, or not by design.
 - **Reading.** Proven end to end against a real vault (1,107 ciphers, 35 with TOTP, 936 with URIs),
   and in `cargo test` against a synthetic vault sealed with the real primitives, so `list`, `get`,
   `totp`, `match` and `suggest` are covered with no network and no master password.
+- **Reading by id.** Covered by `cargo test` against a sealed synthetic vault
+  with three items of one name, and by running the real binary against a fake
+  agent. Not yet exercised against a running agent or a real vault.
 - **Organisation keys.** The RSA unwrap is checked in `cargo test` against fixtures produced by
   openssl (`testdata/`), and choosing the cipher key is tested with and without the organisation
   key. Reading a real vault's 59 organisation ciphers was verified separately.

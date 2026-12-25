@@ -83,8 +83,8 @@ enum Command {
     },
     /// Print an item's password (or another field) — `rbw get` parity.
     Get {
-        name: String,
-        user: Option<String>,
+        #[command(flatten)]
+        item: ItemSelector,
         /// Which field to print.
         #[arg(long, default_value = "password")]
         field: GetField,
@@ -130,8 +130,8 @@ enum Command {
     /// `get --field` cannot do (it only models password/username/totp/notes).
     /// With `--field-name NAME`, print just that field's value, unadorned.
     Fields {
-        name: String,
-        user: Option<String>,
+        #[command(flatten)]
+        item: ItemSelector,
         /// Print only the value of the custom field with this exact name
         /// (case-insensitive), with no name column — for scripting.
         #[arg(long)]
@@ -303,6 +303,51 @@ enum Command {
     },
     /// Unlock in-process and print a summary — validates the client end to end.
     Check,
+}
+
+/// How `get` and `fields` say which item they mean.
+#[derive(clap::Args)]
+struct ItemSelector {
+    /// The item's name, or a unique part of it.
+    #[arg(required_unless_present = "id")]
+    name: Option<String>,
+    /// The username, when one name holds several logins.
+    user: Option<String>,
+    /// Read the item with exactly this id, for entries that a name and username
+    /// cannot tell apart. The ambiguity error and `list --json` show ids.
+    #[arg(
+        long,
+        conflicts_with_all = ["name", "user"],
+        value_parser = clap::builder::NonEmptyStringValueParser::new()
+    )]
+    id: Option<String>,
+}
+
+impl ItemSelector {
+    /// What to call the item in an error message.
+    fn label(&self) -> &str {
+        self.id.as_deref().or(self.name.as_deref()).unwrap_or("")
+    }
+
+    /// Ask the agent `op` about this item. An id never travels with a name, so
+    /// an agent too old to know ids refuses rather than resolving something
+    /// else; that refusal is reworded here to name its remedy.
+    fn ask(&self, dir: &std::path::Path, op: &str) -> Result<Value> {
+        let request = match &self.id {
+            Some(id) => json!({"op": op, "id": id}),
+            None => json!({"op": op, "name": &self.name, "user": &self.user}),
+        };
+        agent::request(dir, &request).map_err(|error| {
+            if self.id.is_some() && error.to_string().ends_with("needs a name") {
+                anyhow::anyhow!(
+                    "the running vault agent is older than this binary and cannot select \
+                     by id. Run `ychrome-vault handover` and retry."
+                )
+            } else {
+                error
+            }
+        })
+    }
 }
 
 /// The fields `get` can print. ONE list owns this: clap derives the accepted
@@ -547,21 +592,18 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
-        Command::Get { name, user, field } => {
-            let named = |op: &str| json!({"op": op, "name": &name, "user": &user});
+        Command::Get { item, field } => {
             // Which agent op answers, and which key of its reply carries the
             // value. Notes and the raw TOTP secret are not in the parsed cipher
             // at all — the agent reads those off the raw record.
             let (reply, key) = match field {
-                GetField::Totp => (agent::request(&dir, &named("totp"))?, "code"),
-                GetField::Notes => (agent::request(&dir, &named("notes"))?, "notes"),
-                GetField::TotpSecret => {
-                    (agent::request(&dir, &named("totp-secret"))?, "totp_secret")
-                }
+                GetField::Totp => (item.ask(&dir, "totp")?, "code"),
+                GetField::Notes => (item.ask(&dir, "notes")?, "notes"),
+                GetField::TotpSecret => (item.ask(&dir, "totp-secret")?, "totp_secret"),
                 // One round trip answers both: the `get` op returns the whole
                 // entry.
                 GetField::Password | GetField::Username => {
-                    let mut reply = agent::request(&dir, &named("get"))?;
+                    let mut reply = item.ask(&dir, "get")?;
                     let key = if field == GetField::Password {
                         "password"
                     } else {
@@ -570,7 +612,7 @@ fn main() -> Result<()> {
                     (reply["entry"].take(), key)
                 }
             };
-            println!("{}", required_field(&reply, key, &name)?);
+            println!("{}", required_field(&reply, key, item.label())?);
             Ok(())
         }
         Command::Totp {
@@ -625,13 +667,8 @@ fn main() -> Result<()> {
             );
             Ok(())
         }
-        Command::Fields {
-            name,
-            user,
-            field_name,
-        } => {
-            let response =
-                agent::request(&dir, &json!({"op": "fields", "name": name, "user": user}))?;
+        Command::Fields { item, field_name } => {
+            let response = item.ask(&dir, "fields")?;
             let fields = response["fields"].as_array().cloned().unwrap_or_default();
             // `--field-name` prints exactly one value with no name column, so a
             // script can capture it; an unknown name is an error, not silence.

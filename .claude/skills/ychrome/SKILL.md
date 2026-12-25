@@ -266,6 +266,7 @@ ychrome-vault configure --server https://vault.example.com --email you@example.c
 read -rs PW; echo "$PW" | ychrome-vault unlock
 ychrome-vault list                     # name<TAB>user<TAB>folder   (--json for exact bytes)
 ychrome-vault get NAME [USER]          # --field password|username|totp|totp-secret|notes
+ychrome-vault get --id ID              # same-named twins: the ambiguity error lists ids
 ychrome-vault totp NAME [USER]         # 6-digit code; REFUSES on an
                                        # undisciplined host clock
                                        # (--ignore-clock waives)

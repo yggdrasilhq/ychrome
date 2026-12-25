@@ -825,10 +825,9 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
         // one (the sidebar's fill paths) refuse it themselves, and the CLI's
         // `required_field` still says "has no password" for `--field password`.
         "get" => {
-            let name = string("name").ok_or_else(|| anyhow!("get needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = select(vault, &items, request, "get")?;
             let entry = json!({
                 "id": item.id,
                 "name": item.name,
@@ -850,7 +849,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
             let name = string("name").ok_or_else(|| anyhow!("view needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let detail = vault
                 .detail(&item.id)
                 .ok_or_else(|| anyhow!("{} could not be read", item.name))?;
@@ -869,7 +868,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
                 as usize;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let password = vault.past_password(&item.id, index).ok_or_else(|| {
                 anyhow!(
                     "{} has no readable password at history position {index}",
@@ -892,7 +891,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
                 .unwrap_or(true);
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let (id, name) = (item.id.clone(), item.name.clone());
             state
                 .manager
@@ -904,10 +903,9 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
         // Notes live only in the raw record, so this is also the read that
         // proves an edit preserved them.
         "notes" => {
-            let name = string("name").ok_or_else(|| anyhow!("notes needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = select(vault, &items, request, "notes")?;
             let notes = vault
                 .notes(&item.id)
                 .ok_or_else(|| anyhow!("{} has no notes", item.name))?;
@@ -918,10 +916,9 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
         // The RAW TOTP secret, decrypted but not parsed — recovers a value a
         // user mis-stored in the authenticator slot (which `totp` rejects).
         "totp-secret" => {
-            let name = string("name").ok_or_else(|| anyhow!("totp-secret needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = select(vault, &items, request, "totp-secret")?;
             let secret = vault
                 .totp_secret(&item.id)
                 .ok_or_else(|| anyhow!("{} has no authenticator secret", item.name))?;
@@ -932,10 +929,9 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
         // Custom fields also live only in the raw record (like notes), so this
         // is the sole read that surfaces a hidden/text field's value.
         "fields" => {
-            let name = string("name").ok_or_else(|| anyhow!("fields needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = select(vault, &items, request, "fields")?;
             let fields: Vec<Value> = vault
                 .fields(&item.id)
                 .into_iter()
@@ -965,7 +961,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
             let name = string("name").ok_or_else(|| anyhow!("card needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let card = vault
                 .card(&item.id)
                 .ok_or_else(|| anyhow!("{} is not a card", item.name))?;
@@ -1000,7 +996,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
             let name = string("name").ok_or_else(|| anyhow!("card-secret needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let card = vault
                 .card(&item.id)
                 .ok_or_else(|| anyhow!("{} is not a card", item.name))?;
@@ -1046,7 +1042,6 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
         // able to find out before paying for an unlock.
         "clock" => Ok(crate::clock::state().to_json()),
         "totp" => {
-            let name = string("name").ok_or_else(|| anyhow!("totp needs a name"))?;
             // The waiver travels in the REQUEST, not in an environment
             // variable: the mint happens inside this long-lived agent, whose
             // environment was frozen at launch and is not the caller's.
@@ -1056,7 +1051,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
                 .unwrap_or(false);
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = select(vault, &items, request, "totp")?;
             let no_secret = || anyhow!("{} has no authenticator secret", item.name);
             let (code, remaining) = if ignore_clock {
                 vault
@@ -1087,7 +1082,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
             let name = string("name").ok_or_else(|| anyhow!("passkeys needs a name"))?;
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let passkeys = vault.passkeys(&item.id);
             state.touch();
             Ok(json!({ "name": item.name, "passkeys": passkeys }))
@@ -1300,7 +1295,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
             }
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let (id, name) = (item.id.clone(), item.name.clone());
             let verification = state
                 .manager
@@ -1329,7 +1324,7 @@ fn dispatch(request: &Value, state: &Arc<Mutex<AgentState>>) -> Result<Value> {
                 .unwrap_or(false);
             let vault = unlocked(&state)?;
             let items = vault.items();
-            let item = resolve(&items, &name, string("user").as_deref())?;
+            let item = resolve(vault, &items, &name, string("user").as_deref())?;
             let (id, name) = (item.id.clone(), item.name.clone());
             state
                 .manager
@@ -1886,9 +1881,45 @@ fn append_audit(dir: &Path, line: &Value) {
     }
 }
 
+/// The item a READ asks for: by `id`, or by `name` and optionally `user`.
+///
+/// An id names exactly one item, so it may not travel with a name: two
+/// selectors that disagree have no right answer. An agent that predates ids
+/// ignores the key and finds no name, so it refuses instead of guessing.
+fn select<'a>(
+    vault: &crate::model::Vault,
+    items: &'a [crate::model::VaultItem],
+    request: &Value,
+    op: &str,
+) -> Result<&'a crate::model::VaultItem> {
+    let string = |key: &str| {
+        request
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+    };
+    let Some(id) = string("id") else {
+        let name = string("name").ok_or_else(|| anyhow!("{op} needs a name"))?;
+        return resolve(vault, items, name, string("user"));
+    };
+    if string("name").is_some() || string("user").is_some() {
+        bail!("{op} takes an id, or a name and username, not both");
+    }
+    items
+        .iter()
+        .find(|item| item.id == id)
+        .ok_or_else(|| anyhow!("no vault entry with id {id:?}"))
+}
+
+/// How many candidates an ambiguity refusal spells out. A short substring can
+/// match most of a vault, and the reader is often an agent paying for every
+/// line.
+const CANDIDATES_SHOWN: usize = 20;
+
 /// Resolve a name to one item, turning the ambiguous case into an error that
-/// names the candidates (so the user knows which `--user` to pass).
+/// names the candidates and what tells them apart.
 fn resolve<'a>(
+    vault: &crate::model::Vault,
     items: &'a [crate::model::VaultItem],
     name: &str,
     user: Option<&str>,
@@ -1897,20 +1928,51 @@ fn resolve<'a>(
         if candidates.is_empty() {
             anyhow!("no vault entry named {name:?}")
         } else {
-            // The username is a POSITIONAL argument (`rbw get NAME USER`
-            // parity). The old wording told the user to type `--user`, which
-            // clap rejects.
-            let users: Vec<String> = candidates
-                .iter()
-                .map(|item| item.username.as_deref().unwrap_or("<no user>").to_string())
-                .collect();
-            anyhow!(
-                "{name:?} matches {} accounts — name one: {}",
-                candidates.len(),
-                users.join(", ")
-            )
+            anyhow!("{}", ambiguity(vault, name, &candidates))
         }
     })
+}
+
+/// One line per candidate, newest first: id, name, username, folder and the
+/// record's dates. Never a value. Names are quoted because real ones carry
+/// newlines and control characters.
+fn ambiguity(
+    vault: &crate::model::Vault,
+    name: &str,
+    candidates: &[&crate::model::VaultItem],
+) -> String {
+    let quoted = |value: Option<&str>| match value {
+        Some(value) => format!("{value:?}"),
+        None => "none".to_string(),
+    };
+    let mut rows: Vec<_> = candidates
+        .iter()
+        .map(|item| (item, vault.dates(&item.id)))
+        .collect();
+    rows.sort_by(|a, b| b.1.0.cmp(&a.1.0));
+    let mut message = format!(
+        "{name:?} matches {} entries. Read one with `get --id ID` or `fields --id ID`; \
+         a username (`NAME USER`) also narrows it where they differ:",
+        rows.len()
+    );
+    for (item, (revised, created)) in rows.iter().take(CANDIDATES_SHOWN) {
+        message.push_str(&format!(
+            "\n  id={}  name={:?}  user={}  folder={}  modified={}  created={}",
+            item.id,
+            item.name,
+            quoted(item.username.as_deref()),
+            quoted(item.folder.as_deref()),
+            revised.as_deref().unwrap_or("unknown"),
+            created.as_deref().unwrap_or("unknown"),
+        ));
+    }
+    if rows.len() > CANDIDATES_SHOWN {
+        message.push_str(&format!(
+            "\n  and {} more. `list NAME --json` has every id.",
+            rows.len() - CANDIDATES_SHOWN
+        ));
+    }
+    message
 }
 
 pub fn status_json(manager: &VaultManager) -> Value {
@@ -3091,5 +3153,150 @@ mod tests {
         std::fs::remove_file(&socket).unwrap();
         assert!(UnixListener::bind(&socket).is_ok());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Three items no name and username can tell apart, two of them without a
+    /// username at all, plus one item that only shares part of the name. All
+    /// values are invented.
+    fn twins_state(tag: &str) -> Arc<Mutex<AgentState>> {
+        use crate::crypto::SymmetricKey;
+        use crate::model::{RawCipher, Vault, seal};
+
+        let key_bytes = [0x33u8; 64];
+        let user_key = SymmetricKey::from_bytes(&key_bytes).unwrap();
+        let enc = |text: &str| Some(seal(&key_bytes, text.as_bytes()));
+        let twin = |id: &str, month: &str| RawCipher {
+            id: id.to_string(),
+            item_type: 1,
+            name: enc("sample-key"),
+            password: enc(&format!("fake-value-{id}")),
+            raw: json!({
+                "id": id,
+                "revisionDate": format!("2026-{month}-01T00:00:00Z"),
+                "creationDate": "2026-01-01T00:00:00Z",
+                "notes": seal(&key_bytes, format!("note of {id}").as_bytes()).to_string(),
+                "fields": [{
+                    "name": seal(&key_bytes, b"scope").to_string(),
+                    "value": seal(&key_bytes, format!("scope-{id}").as_bytes()).to_string(),
+                    "type": 1,
+                }],
+            }),
+            ..Default::default()
+        };
+        let mut filed = twin("twin-mid", "05");
+        filed.folder_id = Some("folder-1".to_string());
+        let ciphers = vec![
+            twin("twin-old", "03"),
+            filed,
+            twin("twin-new", "08"),
+            RawCipher {
+                id: "other".to_string(),
+                item_type: 1,
+                name: enc("sample-key_staging"),
+                ..Default::default()
+            },
+        ];
+        let folders = [("folder-1".to_string(), seal(&key_bytes, b"registry"))]
+            .into_iter()
+            .collect();
+        let dir = temp_dir(tag);
+        let mut manager = VaultManager::load(&dir);
+        manager.install_vault_for_test(Vault::new(
+            user_key,
+            Default::default(),
+            ciphers,
+            vec![],
+            folders,
+        ));
+        test_state(manager, dir)
+    }
+
+    #[test]
+    fn an_ambiguous_name_lists_ids_and_what_tells_them_apart_but_no_value() {
+        let state = twins_state("twins-list");
+        for op in ["get", "fields", "notes", "totp", "totp-secret", "rm"] {
+            let error = dispatch(&json!({"op": op, "name": "sample-key"}), &state)
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains("matches 3 entries"), "{op}: {error}");
+            assert!(error.contains("--id"), "{op}: {error}");
+            let at = |id: &str| {
+                error
+                    .find(&format!("id={id} "))
+                    .unwrap_or_else(|| panic!("{op}: {id} is not listed: {error}"))
+            };
+            // Newest first.
+            assert!(at("twin-new") < at("twin-mid"), "{error}");
+            assert!(at("twin-mid") < at("twin-old"), "{error}");
+            assert!(error.contains("folder=\"registry\""), "{error}");
+            assert!(error.contains("modified=2026-08-01T00:00:00Z"), "{error}");
+            for secret in ["fake-value", "scope-", "note of"] {
+                assert!(!error.contains(secret), "{op} leaked {secret}: {error}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_long_candidate_list_is_cut_and_says_where_the_rest_are() {
+        use crate::crypto::SymmetricKey;
+        use crate::model::{RawCipher, Vault, seal};
+
+        let key_bytes = [0x34u8; 64];
+        let ciphers = (0..CANDIDATES_SHOWN + 3)
+            .map(|n| RawCipher {
+                id: format!("id-{n}"),
+                item_type: 1,
+                name: Some(seal(&key_bytes, b"same")),
+                ..Default::default()
+            })
+            .collect();
+        let vault = Vault::new(
+            SymmetricKey::from_bytes(&key_bytes).unwrap(),
+            Default::default(),
+            ciphers,
+            vec![],
+            Default::default(),
+        );
+        let items = vault.items();
+        let error = resolve(&vault, &items, "same", None)
+            .unwrap_err()
+            .to_string();
+        assert_eq!(error.matches("\n  id=").count(), CANDIDATES_SHOWN);
+        assert!(error.contains("and 3 more"), "{error}");
+    }
+
+    #[test]
+    fn an_id_reads_exactly_that_item_on_every_read_op() {
+        let state = twins_state("twins-read");
+        let read = |op: &str| dispatch(&json!({"op": op, "id": "twin-mid"}), &state).unwrap();
+        assert_eq!(read("get")["entry"]["password"], "fake-value-twin-mid");
+        assert_eq!(read("fields")["fields"][0]["value"], "scope-twin-mid");
+        assert_eq!(read("notes")["notes"], "note of twin-mid");
+
+        // These items hold no authenticator: the refusal proves the id chose an
+        // item and did not stop at the shared name.
+        for op in ["totp", "totp-secret"] {
+            let error = dispatch(&json!({"op": op, "id": "twin-mid"}), &state)
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains("no authenticator secret"), "{op}: {error}");
+        }
+
+        let error = dispatch(&json!({"op": "get", "id": "absent"}), &state)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("no vault entry with id"), "{error}");
+        for extra in ["name", "user"] {
+            let mut request = json!({"op": "get", "id": "twin-mid"});
+            request[extra] = json!("sample-key");
+            let error = dispatch(&request, &state).unwrap_err().to_string();
+            assert!(error.contains("not both"), "{extra}: {error}");
+        }
+
+        dispatch(&json!({"op": "lock"}), &state).unwrap();
+        let error = dispatch(&json!({"op": "get", "id": "twin-mid"}), &state)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("locked"), "{error}");
     }
 }
