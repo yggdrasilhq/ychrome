@@ -788,7 +788,9 @@ X11 so it needs no extra package, and the engine starts and kills its own instan
 into your session. The Wayland compositors remain available if a Wayland-only behaviour ever matters;
 the seam makes that a local change. `engine::substrate` is the single owner of the choice, and
 `engine::host` speaks page verbs without naming a backend. When a WPEPlatform build appears,
-`probe_wpe` will report it available and the work is a new branch in `Engine::start`.
+`probe_wpe` reports it as `available, no driver yet` (JSON `"implemented": false`), and
+`select()` continues to pick `webkitgtk-headless` until a driver branch is added in `Engine::start`
+and `Substrate::implemented()` is updated to match.
 
 What the fallback costs:
 

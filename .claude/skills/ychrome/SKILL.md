@@ -1167,9 +1167,12 @@ true when `cf-mitigated` is present, or on a 403/503 carrying a `cf-ray`.
   and is not schedulable** — do not plan work that depends on it. The
   *aggregate* (`max_rss_mb`) IS measured, from `smaps_rollup` PSS across the
   whole process tree, and IS enforced.
-- **WPE is not the substrate**, whatever §3 of the spec says. Debian's
-  wpe-webkit-2.0 2.52.5 ships no WPEPlatform at all. `ychrome engine probe`
-  reports it live; believe the probe, not the prose.
+- **WPE has no driver yet**, whatever §3 of the spec says. Older builds
+  (such as `wpe-webkit-2.0` 2.52.5) ship no WPEPlatform at all; newer builds
+  (such as 2.54.3) ship the headers, so `ychrome engine probe` reports
+  `available, no driver yet` (JSON `"implemented": false`). `select()` only
+  picks an available **and** implemented substrate, so `webkitgtk-headless` is
+  chosen until a WPE driver exists. Believe the probe, not the prose.
 - **A parked page resumes transparently.** Touch any verb and it comes back —
   including its scroll offset and form state, not just its URL.
 - **`/engine/open` can answer `429 pool_saturated`** with the pressure numbers.
