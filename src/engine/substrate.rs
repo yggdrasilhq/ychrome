@@ -1,12 +1,12 @@
 //! The engine's rendering SUBSTRATE — the one owner of "what actually draws a
 //! headless page".
 //!
-//! `docs/agent-engine.md` §3 names WPEPlatform's `WPEDisplayHeadless` as the
-//! substrate. On Debian's build of WPE WebKit 2.52.5 that API **does not
-//! exist**, so §9's sanctioned fallback runs instead: WebKitGTK views on a
-//! headless display server, behind this same seam. `probe_wpe` is a live probe
-//! rather than a claim, so the day the packages carry WPEPlatform the engine
-//! reports it and the swap is a code change here and nowhere else.
+//! The spec (`docs/agent-engine.md` §3) names WPEPlatform's `WPEDisplayHeadless`
+//! as the target substrate, with WebKitGTK views on a headless display server
+//! (§9) as the fallback behind this same seam. `probe_wpe` is a live probe so
+//! the daemon reports honestly when WPEPlatform headers are present, while
+//! `select` only picks a substrate that is both available **and** implemented
+//! (has a driver in `engine::host`).
 //!
 //! Everything above this module speaks page verbs (`open`/`goto`/`shot`/
 //! `eval`/`input`) and never names a substrate. That is the whole point of the
@@ -40,6 +40,17 @@ impl Substrate {
             Substrate::WebKitGtkHeadless => "webkitgtk-headless",
         }
     }
+
+    /// Whether `engine::host` has a driver that can start this substrate.
+    ///
+    /// Probes report host capability honestly even before a driver exists;
+    /// `select()` only picks a substrate that can actually be started.
+    pub fn implemented(self) -> bool {
+        match self {
+            Substrate::WpePlatformHeadless => false,
+            Substrate::WebKitGtkHeadless => true,
+        }
+    }
 }
 
 /// One substrate's availability, with the evidence that decided it. The
@@ -54,10 +65,20 @@ pub struct Probe {
 }
 
 impl Probe {
+    /// Human-readable status for probe output and diagnostics.
+    pub fn status_label(&self) -> &'static str {
+        match (self.available, self.substrate.implemented()) {
+            (true, true) => "available",
+            (true, false) => "available, no driver yet",
+            (false, _) => "UNAVAILABLE",
+        }
+    }
+
     pub fn to_json(&self) -> Value {
         json!({
             "substrate": self.substrate.id(),
             "available": self.available,
+            "implemented": self.substrate.implemented(),
             "reason": self.reason,
             "evidence": self.evidence,
         })
@@ -179,20 +200,40 @@ pub fn probe_all() -> Vec<Probe> {
     vec![probe_wpe(), probe_webkitgtk()]
 }
 
-/// Pick the best available substrate, or explain why none is.
-pub fn select() -> Result<(Substrate, Vec<Probe>)> {
-    let probes = probe_all();
-    match probes.iter().find(|probe| probe.available) {
-        Some(probe) => Ok((probe.substrate, probes)),
+/// Pick the best available and implemented substrate from `probes`, or
+/// explain why none can be started.
+pub(crate) fn select_from(probes: &[Probe]) -> Result<Substrate> {
+    match probes
+        .iter()
+        .find(|probe| probe.available && probe.substrate.implemented())
+    {
+        Some(probe) => Ok(probe.substrate),
         None => {
             let why = probes
                 .iter()
-                .map(|probe| format!("{}: {}", probe.substrate.id(), probe.reason))
+                .map(|probe| {
+                    if probe.available && !probe.substrate.implemented() {
+                        format!(
+                            "{}: available, no driver yet ({})",
+                            probe.substrate.id(),
+                            probe.reason
+                        )
+                    } else {
+                        format!("{}: {}", probe.substrate.id(), probe.reason)
+                    }
+                })
                 .collect::<Vec<_>>()
                 .join("; ");
             bail!("no usable engine substrate on this host — {why}")
         }
     }
+}
+
+/// Pick the best available and implemented substrate, or explain why none is.
+pub fn select() -> Result<(Substrate, Vec<Probe>)> {
+    let probes = probe_all();
+    let substrate = select_from(&probes)?;
+    Ok((substrate, probes))
 }
 
 // ---------------------------------------------------------------------------
@@ -525,7 +566,68 @@ mod tests {
             let rendered = probe.to_json();
             assert_eq!(rendered["substrate"], probe.substrate.id());
             assert_eq!(rendered["available"], probe.available);
+            assert_eq!(rendered["implemented"], probe.substrate.implemented());
         }
+    }
+
+    fn fake_probe(substrate: Substrate, available: bool, reason: &str) -> Probe {
+        Probe {
+            substrate,
+            available,
+            reason: reason.to_string(),
+            evidence: json!({}),
+        }
+    }
+
+    #[test]
+    fn select_skips_available_substrate_without_driver() {
+        let probes = vec![
+            fake_probe(Substrate::WpePlatformHeadless, true, "WPEPlatform present"),
+            fake_probe(Substrate::WebKitGtkHeadless, true, "webkit2gtk-4.1 + Xvfb"),
+        ];
+        assert_eq!(
+            select_from(&probes).expect("should fall back to implemented substrate"),
+            Substrate::WebKitGtkHeadless
+        );
+    }
+
+    #[test]
+    fn select_refuses_when_only_unimplemented_substrate_is_available() {
+        let probes = vec![
+            fake_probe(Substrate::WpePlatformHeadless, true, "WPEPlatform present"),
+            fake_probe(
+                Substrate::WebKitGtkHeadless,
+                false,
+                "webkit2gtk-4.1 is not installed",
+            ),
+        ];
+        let error = select_from(&probes)
+            .expect_err("must not select a substrate with no driver")
+            .to_string();
+        assert!(
+            error.contains("wpe-platform-headless: available, no driver yet"),
+            "unexpected error: {error}"
+        );
+        assert!(
+            error.contains("webkitgtk-headless: webkit2gtk-4.1 is not installed"),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
+    fn probe_status_label_marks_available_without_driver() {
+        assert_eq!(
+            fake_probe(Substrate::WebKitGtkHeadless, true, "ok").status_label(),
+            "available"
+        );
+        assert_eq!(
+            fake_probe(Substrate::WpePlatformHeadless, true, "ok").status_label(),
+            "available, no driver yet"
+        );
+        assert_eq!(
+            fake_probe(Substrate::WpePlatformHeadless, false, "missing").status_label(),
+            "UNAVAILABLE"
+        );
     }
 
     // The WPE probe must not report "available" off the mere presence of WPE

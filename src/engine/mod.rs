@@ -106,11 +106,7 @@ pub fn run_verb(sub: Option<&str>, as_json: bool) -> Result<()> {
                 );
             } else {
                 for probe in &probes {
-                    let mark = if probe.available {
-                        "available"
-                    } else {
-                        "UNAVAILABLE"
-                    };
+                    let mark = probe.status_label();
                     println!("{:<24} {mark}  {}", probe.substrate.id(), probe.reason);
                 }
             }
